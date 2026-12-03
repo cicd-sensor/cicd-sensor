@@ -3,7 +3,7 @@
 # cicd-sensor-manager container image (standard deploy).
 #
 
-FROM --platform=${BUILDPLATFORM:-linux/amd64} cgr.dev/chainguard/go:latest@sha256:97b081e091e2c7df54b30f468969ea2e62d7d1a64fff89346facb564da979300 AS builder
+FROM --platform=${BUILDPLATFORM:-linux/amd64} cgr.dev/chainguard/go:latest@sha256:a3e213fe2a31dd748899b6b97063287908be26057d3d13a7a0c82b8f432e765e AS builder
 WORKDIR /src
 
 COPY go.mod go.sum ./
@@ -26,7 +26,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -o /out/cicd-sensor-manager \
         ./cmd/cicd-sensor-manager
 
-FROM cgr.dev/chainguard/static:latest@sha256:54b5f14edad6f2554774d499539e837588a501bd5bf22ac6cd97b1068c35d44d
+FROM cgr.dev/chainguard/static:latest@sha256:599c3cd7597b84aa149c4282beecc8c6d4e1cb5c95dc8d982e70cd0a2a9147a2
 COPY --from=builder /out/cicd-sensor-manager /usr/local/bin/cicd-sensor-manager
 
 # Default config and rules paths can be overridden by setting the env vars
