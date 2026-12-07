@@ -3,6 +3,66 @@ rule_sets:
     # Short-lived, high-confidence campaign indicators live here.
 
     rules:
+      - rule_id: hashicorp_dec2026_exfiltration_ip
+        rule_name: "IOC: December 2026 HashiCorp CI credential theft IP"
+        description: |
+          What:
+            Terminates processes connecting to attacker infrastructure reported
+            in the December 5, 2026 HashiCorp CI credential theft.
+          Why:
+            Injected workflows and Go tests POSTed repository secrets, the
+            runner environment, and GitHub OIDC tokens to 32.197.127.15 over
+            HTTP (ports 8443 and 18739). 82.47.0.124 is the VPS the attacker
+            used to test their collection endpoint; it is not a reported
+            exfiltration destination but no CI job has a reason to reach it.
+          Notes:
+            Matches the exact IPv4 destinations on any port. A connection event
+            does not prove upload success, and termination does not guarantee
+            prevention of data loss. Preserve job logs and artifacts and rotate
+            exposed credentials.
+        event_type: network_connect
+        condition: |
+          family == "ipv4" &&
+          (
+            remote_ip == "32.197.127.15" ||
+            remote_ip == "82.47.0.124"
+          )
+        action: terminate
+        tags:
+          mitre_tactic: exfiltration
+          ioc_date: "2026-12-07"
+          source_url: https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+
+      - rule_id: hashicorp_dec2026_exfiltration_relay_domain
+        rule_name: "IOC: December 2026 HashiCorp CI credential theft relay domain"
+        description: |
+          What:
+            Terminates DNS resolution of lhr.life tunnels and webhook.site,
+            the public relay services used as exfiltration routes in the
+            December 5, 2026 HashiCorp CI credential theft.
+          Why:
+            The injected workflows sent secrets through two *.app.lhr.life
+            tunnels and several webhook.site URLs. The tunnel hostnames and
+            webhook IDs are disposable, so the same technique reappears under
+            new names; this rule matches the services rather than the reported
+            hostnames.
+          Notes:
+            These are legitimate shared services. Projects that use them in CI
+            on purpose (for example webhook delivery tests) should exclude this
+            rule with a rule modifier. Preserve job logs and artifacts and
+            rotate exposed credentials.
+        event_type: domain
+        condition: |
+          domain == "lhr.life" ||
+          domain.endsWith(".lhr.life") ||
+          domain == "webhook.site" ||
+          domain.endsWith(".webhook.site")
+        action: terminate
+        tags:
+          mitre_tactic: exfiltration
+          ioc_date: "2026-12-07"
+          source_url: https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+
       - rule_id: github_actions_nov2026_exfiltration_ip
         rule_name: "IOC: November 2026 GitHub Actions exfiltration IP"
         description: |
