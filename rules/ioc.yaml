@@ -15,6 +15,10 @@ rule_sets:
             HTTP (ports 8443 and 18739). 82.47.0.124 is the VPS the attacker
             used to test their collection endpoint; it is not a reported
             exfiltration destination but no CI job has a reason to reach it.
+            154.192.25.245 and 84.75.40.249 are listed as indicators of
+            compromise in HashiCorp's bulletin HCSEC-2026-64
+            (https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844);
+            the bulletin does not state their role.
           Notes:
             Matches the exact IPv4 destinations on any port. A connection event
             does not prove upload success, and termination does not guarantee
@@ -25,7 +29,9 @@ rule_sets:
           family == "ipv4" &&
           (
             remote_ip == "32.197.127.15" ||
-            remote_ip == "82.47.0.124"
+            remote_ip == "82.47.0.124" ||
+            remote_ip == "154.192.25.245" ||
+            remote_ip == "84.75.40.249"
           )
         action: terminate
         tags:
@@ -62,6 +68,33 @@ rule_sets:
           mitre_tactic: exfiltration
           ioc_date: "2026-12-07"
           source_url: https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+
+      - rule_id: hashicorp_dec2026_reported_domain
+        rule_name: "IOC: December 2026 HashiCorp CI credential theft reported domain"
+        description: |
+          What:
+            Terminates DNS resolution of euploading.com, a domain listed as an
+            indicator of compromise in HashiCorp's bulletin HCSEC-2026-64 for
+            the December 5, 2026 HashiCorp CI credential theft.
+          Why:
+            The bulletin lists euploading.com alongside the attacker IP
+            addresses and app.lhr.life but does not state its role. No CI job
+            has a reason to resolve it.
+          Notes:
+            Matches the exact domain and its subdomains. A DNS lookup does not
+            prove data was sent, and termination does not guarantee prevention
+            of data loss. Preserve job logs and artifacts and rotate exposed
+            credentials. Remove the rule when the bulletin withdraws the
+            indicator.
+        event_type: domain
+        condition: |
+          domain == "euploading.com" ||
+          domain.endsWith(".euploading.com")
+        action: terminate
+        tags:
+          mitre_tactic: exfiltration
+          ioc_date: "2026-12-07"
+          source_url: https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844
 
       - rule_id: github_actions_nov2026_exfiltration_ip
         rule_name: "IOC: November 2026 GitHub Actions exfiltration IP"
