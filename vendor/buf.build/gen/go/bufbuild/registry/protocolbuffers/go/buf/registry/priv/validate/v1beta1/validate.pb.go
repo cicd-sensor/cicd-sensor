@@ -1,4 +1,4 @@
-// Copyright 2023-2025 Buf Technologies, Inc.
+// Copyright 2023-2026 Buf Technologies, Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -49,6 +49,14 @@ var file_buf_registry_priv_validate_v1beta1_validate_proto_extTypes = []protoimp
 	{
 		ExtendedType:  (*validate.StringRules)(nil),
 		ExtensionType: (*bool)(nil),
+		Field:         12002,
+		Name:          "buf.registry.priv.validate.v1beta1.http_url",
+		Tag:           "varint,12002,opt,name=http_url",
+		Filename:      "buf/registry/priv/validate/v1beta1/validate.proto",
+	},
+	{
+		ExtendedType:  (*validate.StringRules)(nil),
+		ExtensionType: (*bool)(nil),
 		Field:         12003,
 		Name:          "buf.registry.priv.validate.v1beta1.idp_group_name",
 		Tag:           "varint,12003,opt,name=idp_group_name",
@@ -71,6 +79,16 @@ var (
 	//
 	// optional bool permission_name = 12001;
 	E_PermissionName = &file_buf_registry_priv_validate_v1beta1_validate_proto_extTypes[0]
+	// A validation rule for http and https URLs.
+	//
+	// The value must be a valid URI with an http or https scheme, compared
+	// case-insensitively, and a non-empty host. For example,
+	// "https://buf.build/docs".
+	//
+	// The empty string is allowed so that optional fields can be cleared.
+	//
+	// optional bool http_url = 12002;
+	E_HttpUrl = &file_buf_registry_priv_validate_v1beta1_validate_proto_extTypes[1]
 	// A validation rule for IdP group names.
 	//
 	// An IdP group name is the name of a group as it appears in the identity provider. It is between
@@ -79,7 +97,7 @@ var (
 	// Use (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE for optional fields.
 	//
 	// optional bool idp_group_name = 12003;
-	E_IdpGroupName = &file_buf_registry_priv_validate_v1beta1_validate_proto_extTypes[1]
+	E_IdpGroupName = &file_buf_registry_priv_validate_v1beta1_validate_proto_extTypes[2]
 )
 
 var File_buf_registry_priv_validate_v1beta1_validate_proto protoreflect.FileDescriptor
@@ -94,7 +112,12 @@ const file_buf_registry_priv_validate_v1beta1_validate_proto_rawDesc = "" +
 	"\x1estring.permission_name.pattern\x12\xe6\x01permission name must be a dotted identifier where each component starts with a lowercase letter, contains lowercase letters, digits, and internal hyphens, and ends with a lowercase alphanumeric character (e.g. \"bsr.module.delete\")\x1a\\this == '' || this.matches('^[a-z][a-z0-9]*(-[a-z0-9]+)*([.][a-z][a-z0-9]*(-[a-z0-9]+)*)*$')\n" +
 	"M\n" +
 	"\x1cstring.permission_name.empty\x12!permission name must not be empty\x1a\n" +
-	"this != ''R\x0epermissionName:\xbc\x03\n" +
+	"this != ''R\x0epermissionName:\xa8\x02\n" +
+	"\bhttp_url\x12\x19.buf.validate.StringRules\x18\xe2] \x01(\bB\xf0\x01\xc2H\xec\x01\n" +
+	"L\n" +
+	"\x13string.http_url.uri\x12\x19value must be a valid URI\x1a\x1athis == '' || this.isUri()\n" +
+	"\x9b\x01\n" +
+	"\x16string.http_url.scheme\x12.value must be an http or https URL with a host\x1aQthis == '' || this.matches('(?i)^https?://([^/?#@]*@)?[^/?#@:][^/?#@]*([/?#]|$)')R\ahttpUrl:\xbc\x03\n" +
 	"\x0eidp_group_name\x12\x19.buf.validate.StringRules\x18\xe3] \x01(\bB\xf9\x02\xc2H\xf5\x02\n" +
 	"\x88\x01\n" +
 	"\x19string.idp_group_name.len\x123IdP group name must be between 2 and 255 characters\x1a6this == '' || (this.size() >= 2 && this.size() <= 255)\n" +
@@ -109,11 +132,12 @@ var file_buf_registry_priv_validate_v1beta1_validate_proto_goTypes = []any{
 }
 var file_buf_registry_priv_validate_v1beta1_validate_proto_depIdxs = []int32{
 	0, // 0: buf.registry.priv.validate.v1beta1.permission_name:extendee -> buf.validate.StringRules
-	0, // 1: buf.registry.priv.validate.v1beta1.idp_group_name:extendee -> buf.validate.StringRules
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	0, // [0:2] is the sub-list for extension extendee
+	0, // 1: buf.registry.priv.validate.v1beta1.http_url:extendee -> buf.validate.StringRules
+	0, // 2: buf.registry.priv.validate.v1beta1.idp_group_name:extendee -> buf.validate.StringRules
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	0, // [0:3] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
 }
 
@@ -129,7 +153,7 @@ func file_buf_registry_priv_validate_v1beta1_validate_proto_init() {
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_buf_registry_priv_validate_v1beta1_validate_proto_rawDesc), len(file_buf_registry_priv_validate_v1beta1_validate_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   0,
-			NumExtensions: 2,
+			NumExtensions: 3,
 			NumServices:   0,
 		},
 		GoTypes:           file_buf_registry_priv_validate_v1beta1_validate_proto_goTypes,

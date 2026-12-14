@@ -1,4 +1,4 @@
-// Copyright 2023-2025 Buf Technologies, Inc.
+// Copyright 2023-2026 Buf Technologies, Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ package ownerv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/extension/v1beta1"
+	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/validate/v1beta1"
 	v1 "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/resource/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -48,6 +49,10 @@ const (
 	ListOrganizationsRequest_ORDER_CREATE_TIME_DESC ListOrganizationsRequest_Order = 1
 	// Order by create_time oldest to newest.
 	ListOrganizationsRequest_ORDER_CREATE_TIME_ASC ListOrganizationsRequest_Order = 2
+	// Order by name in reverse lexicographic order.
+	ListOrganizationsRequest_ORDER_NAME_DESC ListOrganizationsRequest_Order = 3
+	// Order by name in lexicographic order.
+	ListOrganizationsRequest_ORDER_NAME_ASC ListOrganizationsRequest_Order = 4
 )
 
 // Enum value maps for ListOrganizationsRequest_Order.
@@ -56,11 +61,15 @@ var (
 		0: "ORDER_UNSPECIFIED",
 		1: "ORDER_CREATE_TIME_DESC",
 		2: "ORDER_CREATE_TIME_ASC",
+		3: "ORDER_NAME_DESC",
+		4: "ORDER_NAME_ASC",
 	}
 	ListOrganizationsRequest_Order_value = map[string]int32{
 		"ORDER_UNSPECIFIED":      0,
 		"ORDER_CREATE_TIME_DESC": 1,
 		"ORDER_CREATE_TIME_ASC":  2,
+		"ORDER_NAME_DESC":        3,
+		"ORDER_NAME_ASC":         4,
 	}
 )
 
@@ -212,6 +221,7 @@ type ListOrganizationsRequest struct {
 	xxx_hidden_PageToken string                         `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3"`
 	xxx_hidden_UserRefs  *[]*UserRef                    `protobuf:"bytes,3,rep,name=user_refs,json=userRefs,proto3"`
 	xxx_hidden_Order     ListOrganizationsRequest_Order `protobuf:"varint,4,opt,name=order,proto3,enum=buf.registry.owner.v1.ListOrganizationsRequest_Order"`
+	xxx_hidden_NameQuery string                         `protobuf:"bytes,5,opt,name=name_query,json=nameQuery,proto3"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -271,6 +281,13 @@ func (x *ListOrganizationsRequest) GetOrder() ListOrganizationsRequest_Order {
 	return ListOrganizationsRequest_ORDER_UNSPECIFIED
 }
 
+func (x *ListOrganizationsRequest) GetNameQuery() string {
+	if x != nil {
+		return x.xxx_hidden_NameQuery
+	}
+	return ""
+}
+
 func (x *ListOrganizationsRequest) SetPageSize(v uint32) {
 	x.xxx_hidden_PageSize = v
 }
@@ -285,6 +302,10 @@ func (x *ListOrganizationsRequest) SetUserRefs(v []*UserRef) {
 
 func (x *ListOrganizationsRequest) SetOrder(v ListOrganizationsRequest_Order) {
 	x.xxx_hidden_Order = v
+}
+
+func (x *ListOrganizationsRequest) SetNameQuery(v string) {
+	x.xxx_hidden_NameQuery = v
 }
 
 type ListOrganizationsRequest_builder struct {
@@ -307,6 +328,8 @@ type ListOrganizationsRequest_builder struct {
 	//
 	// If not specified, defaults to ORDER_CREATE_TIME_DESC.
 	Order ListOrganizationsRequest_Order
+	// Only return Organizations with a name that contains this string using a case-insensitive comparison.
+	NameQuery string
 }
 
 func (b0 ListOrganizationsRequest_builder) Build() *ListOrganizationsRequest {
@@ -317,6 +340,7 @@ func (b0 ListOrganizationsRequest_builder) Build() *ListOrganizationsRequest {
 	x.xxx_hidden_PageToken = b.PageToken
 	x.xxx_hidden_UserRefs = &b.UserRefs
 	x.xxx_hidden_Order = b.Order
+	x.xxx_hidden_NameQuery = b.NameQuery
 	return m0
 }
 
@@ -1098,6 +1122,8 @@ type CreateOrganizationsRequest_Value_builder struct {
 	// The configurable description of the Organization.
 	Description string
 	// The configurable URL that represents the homepage for an Organization.
+	//
+	// Must be an http or https URL.
 	Url string
 	// The verification status of the Organization.
 	//
@@ -1297,6 +1323,8 @@ type UpdateOrganizationsRequest_Value_builder struct {
 	// The configurable description of the Organization.
 	Description *string
 	// The configurable URL that represents the homepage for an Organization.
+	//
+	// Must be an http or https URL.
 	Url *string
 	// The verification status of the Organization.
 	VerificationStatus *OrganizationVerificationStatus
@@ -1589,30 +1617,34 @@ var File_buf_registry_owner_v1_organization_service_proto protoreflect.FileDescr
 
 const file_buf_registry_owner_v1_organization_service_proto_rawDesc = "" +
 	"\n" +
-	"0buf/registry/owner/v1/organization_service.proto\x12\x15buf.registry.owner.v1\x1a(buf/registry/owner/v1/organization.proto\x1a buf/registry/owner/v1/user.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a:buf/registry/resource/v1/resource_visibility_control.proto\x1a\x1bbuf/validate/validate.proto\"{\n" +
+	"0buf/registry/owner/v1/organization_service.proto\x12\x15buf.registry.owner.v1\x1a(buf/registry/owner/v1/organization.proto\x1a buf/registry/owner/v1/user.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a1buf/registry/priv/validate/v1beta1/validate.proto\x1a:buf/registry/resource/v1/resource_visibility_control.proto\x1a\x1bbuf/validate/validate.proto\"{\n" +
 	"\x17GetOrganizationsRequest\x12`\n" +
 	"\x11organization_refs\x18\x01 \x03(\v2&.buf.registry.owner.v1.OrganizationRefB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x10organizationRefs\"o\n" +
 	"\x18GetOrganizationsResponse\x12S\n" +
-	"\rorganizations\x18\x01 \x03(\v2#.buf.registry.owner.v1.OrganizationB\b\xbaH\x05\x92\x01\x02\b\x01R\rorganizations\"\xd5\x02\n" +
+	"\rorganizations\x18\x01 \x03(\v2#.buf.registry.owner.v1.OrganizationB\b\xbaH\x05\x92\x01\x02\b\x01R\rorganizations\"\xa6\x03\n" +
 	"\x18ListOrganizationsRequest\x12%\n" +
 	"\tpage_size\x18\x01 \x01(\rB\b\xbaH\x05*\x03\x18\xfa\x01R\bpageSize\x12'\n" +
 	"\n" +
 	"page_token\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\tpageToken\x12;\n" +
 	"\tuser_refs\x18\x03 \x03(\v2\x1e.buf.registry.owner.v1.UserRefR\buserRefs\x12U\n" +
-	"\x05order\x18\x04 \x01(\x0e25.buf.registry.owner.v1.ListOrganizationsRequest.OrderB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05order\"U\n" +
+	"\x05order\x18\x04 \x01(\x0e25.buf.registry.owner.v1.ListOrganizationsRequest.OrderB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05order\x12&\n" +
+	"\n" +
+	"name_query\x18\x05 \x01(\tB\a\xbaH\x04r\x02\x180R\tnameQuery\"~\n" +
 	"\x05Order\x12\x15\n" +
 	"\x11ORDER_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ORDER_CREATE_TIME_DESC\x10\x01\x12\x19\n" +
-	"\x15ORDER_CREATE_TIME_ASC\x10\x02\"\x98\x01\n" +
+	"\x15ORDER_CREATE_TIME_ASC\x10\x02\x12\x13\n" +
+	"\x0fORDER_NAME_DESC\x10\x03\x12\x12\n" +
+	"\x0eORDER_NAME_ASC\x10\x04\"\x98\x01\n" +
 	"\x19ListOrganizationsResponse\x120\n" +
 	"\x0fnext_page_token\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\rnextPageToken\x12I\n" +
-	"\rorganizations\x18\x02 \x03(\v2#.buf.registry.owner.v1.OrganizationR\rorganizations\"\xf3\x03\n" +
+	"\rorganizations\x18\x02 \x03(\v2#.buf.registry.owner.v1.OrganizationR\rorganizations\"\xf1\x03\n" +
 	"\x1aCreateOrganizationsRequest\x12\\\n" +
-	"\x06values\x18\x01 \x03(\v27.buf.registry.owner.v1.CreateOrganizationsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xf6\x02\n" +
+	"\x06values\x18\x01 \x03(\v27.buf.registry.owner.v1.CreateOrganizationsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xf4\x02\n" +
 	"\x05Value\x12>\n" +
 	"\x04name\x18\x01 \x01(\tB*\xbaH'\xc8\x01\x01r\"\x10\x01\x1802\x1c^[a-z]([a-z0-9-]*[a-z0-9])?$R\x04name\x12*\n" +
-	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12 \n" +
-	"\x03url\x18\x03 \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\xff\x01\x88\x01\x01R\x03url\x12p\n" +
+	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12\x1e\n" +
+	"\x03url\x18\x03 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01R\x03url\x12p\n" +
 	"\x13verification_status\x18\x04 \x01(\x0e25.buf.registry.owner.v1.OrganizationVerificationStatusB\b\xbaH\x05\x82\x01\x02\x10\x01R\x12verificationStatus\x12^\n" +
 	"\n" +
 	"visibility\x18\x05 \x01(\x0e2-.buf.registry.owner.v1.OrganizationVisibilityB\n" +
@@ -1620,14 +1652,13 @@ const file_buf_registry_owner_v1_organization_service_proto_rawDesc = "" +
 	"visibility\x88\x01\x01B\r\n" +
 	"\v_visibility\"r\n" +
 	"\x1bCreateOrganizationsResponse\x12S\n" +
-	"\rorganizations\x18\x01 \x03(\v2#.buf.registry.owner.v1.OrganizationB\b\xbaH\x05\x92\x01\x02\b\x01R\rorganizations\"\x91\x05\n" +
+	"\rorganizations\x18\x01 \x03(\v2#.buf.registry.owner.v1.OrganizationB\b\xbaH\x05\x92\x01\x02\b\x01R\rorganizations\"\xcd\x04\n" +
 	"\x1aUpdateOrganizationsRequest\x12\\\n" +
-	"\x06values\x18\x01 \x03(\v27.buf.registry.owner.v1.UpdateOrganizationsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\x94\x04\n" +
+	"\x06values\x18\x01 \x03(\v27.buf.registry.owner.v1.UpdateOrganizationsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xd0\x03\n" +
 	"\x05Value\x12Y\n" +
 	"\x10organization_ref\x18\x01 \x01(\v2&.buf.registry.owner.v1.OrganizationRefB\x06\xbaH\x03\xc8\x01\x01R\x0forganizationRef\x12/\n" +
-	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x00R\vdescription\x88\x01\x01\x12g\n" +
-	"\x03url\x18\x03 \x01(\tBP\xbaHM\xba\x01E\n" +
-	"\furi_or_empty\x12\x19value must be a valid URI\x1a\x1athis == '' || this.isUri()r\x03\x18\xff\x01H\x01R\x03url\x88\x01\x01\x12w\n" +
+	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x00R\vdescription\x88\x01\x01\x12#\n" +
+	"\x03url\x18\x03 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01H\x01R\x03url\x88\x01\x01\x12w\n" +
 	"\x13verification_status\x18\x04 \x01(\x0e25.buf.registry.owner.v1.OrganizationVerificationStatusB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x02R\x12verificationStatus\x88\x01\x01\x12^\n" +
 	"\n" +

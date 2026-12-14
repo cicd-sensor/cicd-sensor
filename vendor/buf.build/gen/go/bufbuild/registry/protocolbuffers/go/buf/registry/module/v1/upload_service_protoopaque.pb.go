@@ -1,4 +1,4 @@
-// Copyright 2023-2025 Buf Technologies, Inc.
+// Copyright 2023-2026 Buf Technologies, Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ package modulev1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/extension/v1beta1"
+	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/validate/v1beta1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -303,6 +304,8 @@ type UploadRequest_Content_builder struct {
 	//
 	// BSR users can navigate to this link to find source control information that is relevant to this Commit
 	// (e.g. commit description, PR discussion, authors, approvers, etc.).
+	//
+	// Must be an http or https URL.
 	SourceControlUrl string
 }
 
@@ -321,17 +324,17 @@ var File_buf_registry_module_v1_upload_service_proto protoreflect.FileDescriptor
 
 const file_buf_registry_module_v1_upload_service_proto_rawDesc = "" +
 	"\n" +
-	"+buf/registry/module/v1/upload_service.proto\x12\x16buf.registry.module.v1\x1a#buf/registry/module/v1/commit.proto\x1a!buf/registry/module/v1/file.proto\x1a\"buf/registry/module/v1/label.proto\x1a#buf/registry/module/v1/module.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a\x1bbuf/validate/validate.proto\"\xbf\x03\n" +
+	"+buf/registry/module/v1/upload_service.proto\x12\x16buf.registry.module.v1\x1a#buf/registry/module/v1/commit.proto\x1a!buf/registry/module/v1/file.proto\x1a\"buf/registry/module/v1/label.proto\x1a#buf/registry/module/v1/module.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a1buf/registry/priv/validate/v1beta1/validate.proto\x1a\x1bbuf/validate/validate.proto\"\xbd\x03\n" +
 	"\rUploadRequest\x12S\n" +
 	"\bcontents\x18\x01 \x03(\v2-.buf.registry.module.v1.UploadRequest.ContentB\b\xbaH\x05\x92\x01\x02\b\x01R\bcontents\x123\n" +
 	"\x0edep_commit_ids\x18\x02 \x03(\tB\r\xbaH\n" +
-	"\x92\x01\a\"\x05r\x03\x88\x02\x01R\fdepCommitIds\x1a\xa3\x02\n" +
+	"\x92\x01\a\"\x05r\x03\x88\x02\x01R\fdepCommitIds\x1a\xa1\x02\n" +
 	"\aContent\x12H\n" +
 	"\n" +
 	"module_ref\x18\x01 \x01(\v2!.buf.registry.module.v1.ModuleRefB\x06\xbaH\x03\xc8\x01\x01R\tmoduleRef\x12<\n" +
 	"\x05files\x18\x02 \x03(\v2\x1c.buf.registry.module.v1.FileB\b\xbaH\x05\x92\x01\x02\b\x01R\x05files\x12R\n" +
-	"\x11scoped_label_refs\x18\x03 \x03(\v2&.buf.registry.module.v1.ScopedLabelRefR\x0fscopedLabelRefs\x12<\n" +
-	"\x12source_control_url\x18\x04 \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\xff\x01\x88\x01\x01R\x10sourceControlUrl\"T\n" +
+	"\x11scoped_label_refs\x18\x03 \x03(\v2&.buf.registry.module.v1.ScopedLabelRefR\x0fscopedLabelRefs\x12:\n" +
+	"\x12source_control_url\x18\x04 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01R\x10sourceControlUrl\"T\n" +
 	"\x0eUploadResponse\x12B\n" +
 	"\acommits\x18\x01 \x03(\v2\x1e.buf.registry.module.v1.CommitB\b\xbaH\x05\x92\x01\x02\b\x01R\acommits2\x7f\n" +
 	"\rUploadService\x12n\n" +

@@ -1,4 +1,4 @@
-// Copyright 2023-2025 Buf Technologies, Inc.
+// Copyright 2023-2026 Buf Technologies, Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -26,6 +26,7 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/owner/v1"
 	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/extension/v1beta1"
+	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/validate/v1beta1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -878,6 +879,8 @@ type CreateModulesRequest_Value_builder struct {
 	// The configurable description of the Module.
 	Description string
 	// The configurable URL in the description of the module.
+	//
+	// Must be an http or https URL.
 	Url string
 	// The name of the default Label of the Module.
 	//
@@ -1105,6 +1108,8 @@ type UpdateModulesRequest_Value_builder struct {
 	// The configurable description of the module.
 	Description *string
 	// The configurable URL in the description of the module.
+	//
+	// Must be an http or https URL.
 	Url *string
 	// The name of the default Label of the Module.
 	//
@@ -1144,7 +1149,7 @@ var File_buf_registry_module_v1_module_service_proto protoreflect.FileDescriptor
 
 const file_buf_registry_module_v1_module_service_proto_rawDesc = "" +
 	"\n" +
-	"+buf/registry/module/v1/module_service.proto\x12\x16buf.registry.module.v1\x1a#buf/registry/module/v1/module.proto\x1a!buf/registry/owner/v1/owner.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a\x1bbuf/validate/validate.proto\"d\n" +
+	"+buf/registry/module/v1/module_service.proto\x12\x16buf.registry.module.v1\x1a#buf/registry/module/v1/module.proto\x1a!buf/registry/owner/v1/owner.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a1buf/registry/priv/validate/v1beta1/validate.proto\x1a\x1bbuf/validate/validate.proto\"d\n" +
 	"\x11GetModulesRequest\x12O\n" +
 	"\vmodule_refs\x18\x01 \x03(\v2!.buf.registry.module.v1.ModuleRefB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\n" +
 	"moduleRefs\"X\n" +
@@ -1165,22 +1170,22 @@ const file_buf_registry_module_v1_module_service_proto_rawDesc = "" +
 	"\x15ORDER_UPDATE_TIME_ASC\x10\x04\"\x81\x01\n" +
 	"\x13ListModulesResponse\x120\n" +
 	"\x0fnext_page_token\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\rnextPageToken\x128\n" +
-	"\amodules\x18\x02 \x03(\v2\x1e.buf.registry.module.v1.ModuleR\amodules\"\xb8\x03\n" +
+	"\amodules\x18\x02 \x03(\v2\x1e.buf.registry.module.v1.ModuleR\amodules\"\xb6\x03\n" +
 	"\x14CreateModulesRequest\x12W\n" +
-	"\x06values\x18\x01 \x03(\v22.buf.registry.module.v1.CreateModulesRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xc6\x02\n" +
+	"\x06values\x18\x01 \x03(\v22.buf.registry.module.v1.CreateModulesRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xc4\x02\n" +
 	"\x05Value\x12D\n" +
 	"\towner_ref\x18\x01 \x01(\v2\x1f.buf.registry.owner.v1.OwnerRefB\x06\xbaH\x03\xc8\x01\x01R\bownerRef\x12\x1d\n" +
 	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x02\x18dR\x04name\x12R\n" +
 	"\n" +
 	"visibility\x18\x03 \x01(\x0e2(.buf.registry.module.v1.ModuleVisibilityB\b\xbaH\x05\x82\x01\x02\x10\x01R\n" +
 	"visibility\x12*\n" +
-	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12 \n" +
-	"\x03url\x18\x05 \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\xff\x01\x88\x01\x01R\x03url\x126\n" +
+	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12\x1e\n" +
+	"\x03url\x18\x05 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01R\x03url\x126\n" +
 	"\x12default_label_name\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\xfa\x01R\x10defaultLabelName\"[\n" +
 	"\x15CreateModulesResponse\x12B\n" +
-	"\amodules\x18\x01 \x03(\v2\x1e.buf.registry.module.v1.ModuleB\b\xbaH\x05\x92\x01\x02\b\x01R\amodules\"\x8b\x05\n" +
+	"\amodules\x18\x01 \x03(\v2\x1e.buf.registry.module.v1.ModuleB\b\xbaH\x05\x92\x01\x02\b\x01R\amodules\"\xc7\x04\n" +
 	"\x14UpdateModulesRequest\x12W\n" +
-	"\x06values\x18\x01 \x03(\v22.buf.registry.module.v1.UpdateModulesRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\x99\x04\n" +
+	"\x06values\x18\x01 \x03(\v22.buf.registry.module.v1.UpdateModulesRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xd5\x03\n" +
 	"\x05Value\x12H\n" +
 	"\n" +
 	"module_ref\x18\x01 \x01(\v2!.buf.registry.module.v1.ModuleRefB\x06\xbaH\x03\xc8\x01\x01R\tmoduleRef\x12Y\n" +
@@ -1190,9 +1195,8 @@ const file_buf_registry_module_v1_module_service_proto_rawDesc = "" +
 	"visibility\x88\x01\x01\x12J\n" +
 	"\x05state\x18\x04 \x01(\x0e2#.buf.registry.module.v1.ModuleStateB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x01R\x05state\x88\x01\x01\x12/\n" +
-	"\vdescription\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x02R\vdescription\x88\x01\x01\x12g\n" +
-	"\x03url\x18\x06 \x01(\tBP\xbaHM\xba\x01E\n" +
-	"\furi_or_empty\x12\x19value must be a valid URI\x1a\x1athis == '' || this.isUri()r\x03\x18\xff\x01H\x03R\x03url\x88\x01\x01\x12=\n" +
+	"\vdescription\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x02R\vdescription\x88\x01\x01\x12#\n" +
+	"\x03url\x18\x06 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01H\x03R\x03url\x88\x01\x01\x12=\n" +
 	"\x12default_label_name\x18\a \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\xfa\x01H\x04R\x10defaultLabelName\x88\x01\x01B\r\n" +
 	"\v_visibilityB\b\n" +

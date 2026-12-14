@@ -16,6 +16,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"go.opentelemetry.io/ebpf-profiler/libpf"
 	"go.opentelemetry.io/ebpf-profiler/libpf/pfbufio"
 	"go.opentelemetry.io/ebpf-profiler/libpf/pfunsafe"
 )
@@ -58,6 +59,7 @@ func visitNotes(rdr *pfbufio.Reader, visitor func(uint64, []byte) bool) error {
 		}
 
 		id := NamespaceUnknown
+		allowLarge := false
 		alignedSize := alignNoteSize(int(note.Namesz))
 		namespace, err := rdr.ReadN(alignedSize)
 		switch err {
@@ -65,6 +67,7 @@ func visitNotes(rdr *pfbufio.Reader, visitor func(uint64, []byte) bool) error {
 			switch strings.TrimRight(pfunsafe.ToString(namespace[:note.Namesz]), "\x00") {
 			case "CORE":
 				id = NamespaceCore
+				allowLarge = true
 			case "LINUX":
 				id = NamespaceLinux
 			case "GNU":
@@ -88,12 +91,25 @@ func visitNotes(rdr *pfbufio.Reader, visitor func(uint64, []byte) bool) error {
 		case nil:
 			// Nothing
 		case pfbufio.ErrBufferTooSmall:
+			// Only CORE.NT_FILE note can be large as it contains entry per-mapping
+			// everything else should fit in the reader buffer.
+			if !allowLarge || alignedSize >= 1<<24 {
+				_, err = rdr.Discard(alignedSize)
+				if err != nil {
+					return err
+				}
+				continue
+			}
 			if cap(buf) < alignedSize {
 				buf = make([]byte, alignedSize)
 			}
 			buf = buf[:alignedSize]
-			if _, err = rdr.Read(buf); err != nil {
+			n, err := rdr.Read(buf)
+			if err != nil {
 				return err
+			}
+			if n != alignedSize {
+				return io.EOF
 			}
 			desc = buf
 		default:
@@ -110,7 +126,7 @@ func alignNoteSize(size int) int {
 	return (size + 3) &^ 3
 }
 
-func getBuildIDFromNotesFile(r io.ReaderAt) (string, error) {
+func getBuildIDFromNotesFile(r libpf.ViewAtReader) (string, error) {
 	rdr := pfbufio.NewReader(r, 0, 1<<63-1)
 	defer rdr.Release()
 
@@ -135,13 +151,13 @@ func getBuildIDFromNotesFile(r io.ReaderAt) (string, error) {
 // GetBuildIDFromNotesFile returns the build ID contained in a file with
 // the format of an ELF notes.
 func GetBuildIDFromNotesFile(filePath string) (string, error) {
-	file, err := os.Open(filePath)
+	// The notes files are small (e.g. /sys/kernel/notes): load the full
+	// content, and serve views from it.
+	data, err := os.ReadFile(filePath)
 	if err != nil {
-		return "", fmt.Errorf("could not open %s: %w", filePath, err)
+		return "", fmt.Errorf("could not read %s: %w", filePath, err)
 	}
-	defer file.Close()
-
-	return getBuildIDFromNotesFile(file)
+	return getBuildIDFromNotesFile(libpf.NewBytesView(data))
 }
 
 // ParseDebugLink parses the name and CRC32 of the debug info file from the provided section data.
