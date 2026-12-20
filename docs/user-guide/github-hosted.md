@@ -48,9 +48,7 @@ cicd-sensor attaches its programs with fentry, which requires the target kernel 
 
 ### Blacksmith
 
-Blacksmith Ubuntu 24.04 x86_64 runners (kernel `6.5.13`, as of 2026-06) are supported from `v0.0.38` onward. These runners expose kernel BTF at `/sys/kernel/btf/vmlinux`, so cicd-sensor can load its eBPF CO-RE programs.
-
-Blacksmith ARM64 runners are not currently supported because their runner kernel ships without kernel BTF, so `/sys/kernel/btf/vmlinux` is missing. Use a Blacksmith x86_64 runner for jobs that run cicd-sensor, or disable cicd-sensor on Blacksmith ARM64 jobs.
+Blacksmith Ubuntu 24.04 x86_64 runners are supported from `v0.0.38` onward, and ARM64 runners are supported as well. As of 2026-12, both run kernel `6.6.141` and expose kernel BTF at `/sys/kernel/btf/vmlinux`, so cicd-sensor can load its eBPF CO-RE programs. Earlier Blacksmith ARM64 kernels shipped without BTF; if a runner lacks `/sys/kernel/btf/vmlinux`, cicd-sensor cannot start there.
 
 Earlier versions failed to start on Blacksmith x86_64 because they attached `fentry/security_socket_connect`, which is not fentry-attachable on Blacksmith's kernel. `v0.0.38` observes AF_UNIX connects through `fentry/unix_stream_connect` and `fentry/unix_dgram_connect` instead, both of which are available there.
 
