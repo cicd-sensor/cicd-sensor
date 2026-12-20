@@ -15,8 +15,12 @@ concurrency:
 
 jobs:
   bpf-integration:
-    name: BPF integration
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    name: BPF integration (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [blacksmith-2vcpu-ubuntu-2404, blacksmith-2vcpu-ubuntu-2404-arm]
     timeout-minutes: 20
     env:
       GOCACHE: ${{ github.workspace }}/.gocache
@@ -70,7 +74,8 @@ jobs:
       # are skipped here until the uprobe preparation work lands.
       - name: Run BPF integration tests
         run: |
-          make bpf-integration SUDO=sudo BPF_INTEGRATION_SKIP='Uprobe(Captures|Covers)'
+          # The ARM image has no system Go on sudo's PATH; use setup-go's.
+          make bpf-integration SUDO=sudo GO="$(command -v go)" BPF_INTEGRATION_SKIP='Uprobe(Captures|Covers)'
 
       - name: Build HTTP client coverage test
         if: ${{ false }}
