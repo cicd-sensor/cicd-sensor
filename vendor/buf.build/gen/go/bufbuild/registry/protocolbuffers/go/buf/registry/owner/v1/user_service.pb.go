@@ -1,4 +1,4 @@
-// Copyright 2023-2025 Buf Technologies, Inc.
+// Copyright 2023-2026 Buf Technologies, Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ package ownerv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/extension/v1beta1"
+	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/validate/v1beta1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -949,6 +950,8 @@ type CreateUsersRequest_Value struct {
 	// The configurable description of the User.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	// The configurable URL that represents the homepage for a User.
+	//
+	// Must be an http or https URL.
 	Url string `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
 	// The verification status of the User.
 	//
@@ -1056,6 +1059,8 @@ type CreateUsersRequest_Value_builder struct {
 	// The configurable description of the User.
 	Description string
 	// The configurable URL that represents the homepage for a User.
+	//
+	// Must be an http or https URL.
 	Url string
 	// The verification status of the User.
 	//
@@ -1090,6 +1095,8 @@ type UpdateUsersRequest_Value struct {
 	// The configurable description of the User.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	// The configurable URL that represents the homepage for a User.
+	//
+	// Must be an http or https URL.
 	Url *string `protobuf:"bytes,4,opt,name=url,proto3,oneof" json:"url,omitempty"`
 	// The verification status of the User.
 	//
@@ -1246,6 +1253,8 @@ type UpdateUsersRequest_Value_builder struct {
 	// The configurable description of the User.
 	Description *string
 	// The configurable URL that represents the homepage for a User.
+	//
+	// Must be an http or https URL.
 	Url *string
 	// The verification status of the User.
 	//
@@ -1269,7 +1278,7 @@ var File_buf_registry_owner_v1_user_service_proto protoreflect.FileDescriptor
 
 const file_buf_registry_owner_v1_user_service_proto_rawDesc = "" +
 	"\n" +
-	"(buf/registry/owner/v1/user_service.proto\x12\x15buf.registry.owner.v1\x1a(buf/registry/owner/v1/organization.proto\x1a buf/registry/owner/v1/user.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a\x1bbuf/validate/validate.proto\"[\n" +
+	"(buf/registry/owner/v1/user_service.proto\x12\x15buf.registry.owner.v1\x1a(buf/registry/owner/v1/organization.proto\x1a buf/registry/owner/v1/user.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a1buf/registry/priv/validate/v1beta1/validate.proto\x1a\x1bbuf/validate/validate.proto\"[\n" +
 	"\x0fGetUsersRequest\x12H\n" +
 	"\tuser_refs\x18\x01 \x03(\v2\x1e.buf.registry.owner.v1.UserRefB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\buserRefs\"O\n" +
 	"\x10GetUsersResponse\x12;\n" +
@@ -1297,27 +1306,25 @@ const file_buf_registry_owner_v1_user_service_proto_rawDesc = "" +
 	"\x0eORDER_NAME_ASC\x10\x04\"x\n" +
 	"\x11ListUsersResponse\x120\n" +
 	"\x0fnext_page_token\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\rnextPageToken\x121\n" +
-	"\x05users\x18\x02 \x03(\v2\x1b.buf.registry.owner.v1.UserR\x05users\"\xab\x03\n" +
+	"\x05users\x18\x02 \x03(\v2\x1b.buf.registry.owner.v1.UserR\x05users\"\xa9\x03\n" +
 	"\x12CreateUsersRequest\x12T\n" +
-	"\x06values\x18\x01 \x03(\v2/.buf.registry.owner.v1.CreateUsersRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xbe\x02\n" +
+	"\x06values\x18\x01 \x03(\v2/.buf.registry.owner.v1.CreateUsersRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xbc\x02\n" +
 	"\x05Value\x12>\n" +
 	"\x04name\x18\x01 \x01(\tB*\xbaH'\xc8\x01\x01r\"\x10\x01\x18 2\x1c^[a-z]([a-z0-9-]*[a-z0-9])?$R\x04name\x12=\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x1f.buf.registry.owner.v1.UserTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04type\x12*\n" +
-	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12 \n" +
-	"\x03url\x18\x04 \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\xff\x01\x88\x01\x01R\x03url\x12h\n" +
+	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12\x1e\n" +
+	"\x03url\x18\x04 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01R\x03url\x12h\n" +
 	"\x13verification_status\x18\x05 \x01(\x0e2-.buf.registry.owner.v1.UserVerificationStatusB\b\xbaH\x05\x82\x01\x02\x10\x01R\x12verificationStatus\"R\n" +
 	"\x13CreateUsersResponse\x12;\n" +
-	"\x05users\x18\x01 \x03(\v2\x1b.buf.registry.owner.v1.UserB\b\xbaH\x05\x92\x01\x02\b\x01R\x05users\"\xc9\x04\n" +
+	"\x05users\x18\x01 \x03(\v2\x1b.buf.registry.owner.v1.UserB\b\xbaH\x05\x92\x01\x02\b\x01R\x05users\"\xff\x03\n" +
 	"\x12UpdateUsersRequest\x12T\n" +
-	"\x06values\x18\x01 \x03(\v2/.buf.registry.owner.v1.UpdateUsersRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xdc\x03\n" +
+	"\x06values\x18\x01 \x03(\v2/.buf.registry.owner.v1.UpdateUsersRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\x92\x03\n" +
 	"\x05Value\x12A\n" +
 	"\buser_ref\x18\x01 \x01(\v2\x1e.buf.registry.owner.v1.UserRefB\x06\xbaH\x03\xc8\x01\x01R\auserRef\x12G\n" +
 	"\x05state\x18\x02 \x01(\x0e2 .buf.registry.owner.v1.UserStateB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x00R\x05state\x88\x01\x01\x12/\n" +
-	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x01R\vdescription\x88\x01\x01\x12m\n" +
-	"\x03url\x18\x04 \x01(\tBV\xbaHS\xba\x01K\n" +
-	"\n" +
-	"string.uri\x1a=this == '' || this.isUri() ? '' : 'value must be a valid URI'r\x03\x18\xff\x01H\x02R\x03url\x88\x01\x01\x12m\n" +
+	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x01R\vdescription\x88\x01\x01\x12#\n" +
+	"\x03url\x18\x04 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01H\x02R\x03url\x88\x01\x01\x12m\n" +
 	"\x13verification_status\x18\x05 \x01(\x0e2-.buf.registry.owner.v1.UserVerificationStatusB\b\xbaH\x05\x82\x01\x02\x10\x01H\x03R\x12verificationStatus\x88\x01\x01B\b\n" +
 	"\x06_stateB\x0e\n" +
 	"\f_descriptionB\x06\n" +

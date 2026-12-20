@@ -10122,9 +10122,13 @@ type StringRules_builder struct {
 	//
 	// ```
 	Address *bool
-	// `uuid` specifies that the field value must be a valid UUID as defined by
-	// [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122#section-4.1.2). If the
-	// field value isn't a valid UUID, an error message will be generated.
+	// `uuid` specifies that the field value must have the textual shape of a
+	// UUID as defined by
+	// [RFC 9562](https://datatracker.ietf.org/doc/html/rfc9562#section-4): 32
+	// hexadecimal digits in five dash-separated groups. Only the shape is
+	// enforced, so that UUID versions defined in the future are not rejected:
+	// the version and variant fields are not checked. If the field value isn't
+	// shaped like a UUID, an error message will be generated.
 	//
 	// ```proto
 	//
@@ -10135,10 +10139,13 @@ type StringRules_builder struct {
 	//
 	// ```
 	Uuid *bool
-	// `tuuid` (trimmed UUID) specifies that the field value must be a valid UUID as
-	// defined by [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122#section-4.1.2) with all dashes
-	// omitted. If the field value isn't a valid UUID without dashes, an error message
-	// will be generated.
+	// `tuuid` (trimmed UUID) specifies that the field value must have the
+	// textual shape of a UUID as defined by
+	// [RFC 9562](https://datatracker.ietf.org/doc/html/rfc9562#section-4) with all
+	// dashes omitted: 32 hexadecimal digits. Only the shape is enforced, so
+	// that UUID versions defined in the future are not rejected: the version
+	// and variant fields are not checked. If the field value isn't shaped like
+	// a UUID without dashes, an error message will be generated.
 	//
 	// ```proto
 	//
@@ -10685,9 +10692,13 @@ type stringRules_Address struct {
 }
 
 type stringRules_Uuid struct {
-	// `uuid` specifies that the field value must be a valid UUID as defined by
-	// [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122#section-4.1.2). If the
-	// field value isn't a valid UUID, an error message will be generated.
+	// `uuid` specifies that the field value must have the textual shape of a
+	// UUID as defined by
+	// [RFC 9562](https://datatracker.ietf.org/doc/html/rfc9562#section-4): 32
+	// hexadecimal digits in five dash-separated groups. Only the shape is
+	// enforced, so that UUID versions defined in the future are not rejected:
+	// the version and variant fields are not checked. If the field value isn't
+	// shaped like a UUID, an error message will be generated.
 	//
 	// ```proto
 	//
@@ -10701,10 +10712,13 @@ type stringRules_Uuid struct {
 }
 
 type stringRules_Tuuid struct {
-	// `tuuid` (trimmed UUID) specifies that the field value must be a valid UUID as
-	// defined by [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122#section-4.1.2) with all dashes
-	// omitted. If the field value isn't a valid UUID without dashes, an error message
-	// will be generated.
+	// `tuuid` (trimmed UUID) specifies that the field value must have the
+	// textual shape of a UUID as defined by
+	// [RFC 9562](https://datatracker.ietf.org/doc/html/rfc9562#section-4) with all
+	// dashes omitted: 32 hexadecimal digits. Only the shape is enforced, so
+	// that UUID versions defined in the future are not rejected: the version
+	// and variant fields are not checked. If the field value isn't shaped like
+	// a UUID without dashes, an error message will be generated.
 	//
 	// ```proto
 	//
@@ -11596,10 +11610,12 @@ type BytesRules_builder struct {
 	//
 	// ```
 	Ipv6 *bool
-	// `uuid` ensures that the field value encodes 128-bit UUID data as defined
-	// by [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122#section-4.1.2).
-	// The field must contain exactly 16 bytes representing the UUID. If the
-	// field value isn't a valid UUID, an error message will be generated.
+	// `uuid` ensures that the field `value` is exactly 16 bytes long,
+	// the size of a UUID in binary form as defined by
+	// [RFC 9562](https://datatracker.ietf.org/doc/html/rfc9562#section-4).
+	// Only the length is enforced: the version and variant fields
+	// are not checked, and any 16 bytes are accepted.
+	// If the field value doesn't meet this rule, an error message is generated.
 	//
 	// ```proto
 	//
@@ -11741,10 +11757,12 @@ type bytesRules_Ipv6 struct {
 }
 
 type bytesRules_Uuid struct {
-	// `uuid` ensures that the field value encodes 128-bit UUID data as defined
-	// by [RFC 4122](https://datatracker.ietf.org/doc/html/rfc4122#section-4.1.2).
-	// The field must contain exactly 16 bytes representing the UUID. If the
-	// field value isn't a valid UUID, an error message will be generated.
+	// `uuid` ensures that the field `value` is exactly 16 bytes long,
+	// the size of a UUID in binary form as defined by
+	// [RFC 9562](https://datatracker.ietf.org/doc/html/rfc9562#section-4).
+	// Only the length is enforced: the version and variant fields
+	// are not checked, and any 16 bytes are accepted.
+	// If the field value doesn't meet this rule, an error message is generated.
 	//
 	// ```proto
 	//
@@ -15648,7 +15666,7 @@ const file_buf_validate_validate_proto_rawDesc = "" +
 	"\x1dstring.protobuf_dot_fqn_empty\x12Uvalue is empty, which is not a valid fully-qualified Protobuf name with a leading dot\x1a%!rules.protobuf_dot_fqn || this != ''H\x00R\x0eprotobufDotFqn\x12\xac\x05\n" +
 	"\x10well_known_regex\x18\x18 \x01(\x0e2\x18.buf.validate.KnownRegexB\xe5\x04\xc2H\xe1\x04\n" +
 	"\xea\x01\n" +
-	"#string.well_known_regex.header_name\x12 must be a valid HTTP header name\x1a\xa0\x01rules.well_known_regex != 1 || this == '' || this.matches(!has(rules.strict) || rules.strict ?'^:?[0-9a-zA-Z!#$%&\\'*+-.^_|~\\x60]+$' :'^[^\\u0000\\u000A\\u000D]+$')\n" +
+	"#string.well_known_regex.header_name\x12 must be a valid HTTP header name\x1a\xa0\x01rules.well_known_regex != 1 || this == '' || this.matches(!has(rules.strict) || rules.strict ?'^:?[0-9a-zA-Z!#$%&\\'*+.^_|~\\x60-]+$' :'^[^\\u0000\\u000A\\u000D]+$')\n" +
 	"\x8d\x01\n" +
 	")string.well_known_regex.header_name_empty\x125value is empty, which is not a valid HTTP header name\x1a)rules.well_known_regex != 1 || this != ''\n" +
 	"\xe1\x01\n" +

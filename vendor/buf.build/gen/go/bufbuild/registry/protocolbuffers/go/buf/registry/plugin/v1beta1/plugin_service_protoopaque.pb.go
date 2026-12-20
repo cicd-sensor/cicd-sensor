@@ -1,4 +1,4 @@
-// Copyright 2023-2025 Buf Technologies, Inc.
+// Copyright 2023-2026 Buf Technologies, Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -26,6 +26,7 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/owner/v1"
 	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/extension/v1beta1"
+	_ "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/registry/priv/validate/v1beta1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -889,6 +890,8 @@ type CreatePluginsRequest_Value_builder struct {
 	// The configurable description of the Plugin.
 	Description string
 	// The configurable source URL of the Plugin.
+	//
+	// Must be an http or https URL.
 	SourceUrl string
 	// The Plugin type.
 	Type PluginType
@@ -1086,6 +1089,8 @@ type UpdatePluginsRequest_Value_builder struct {
 	// The configurable description of the Plugin.
 	Description *string
 	// The configurable source URL in the description of the Plugin.
+	//
+	// Must be an http or https URL.
 	SourceUrl *string
 }
 
@@ -1117,7 +1122,7 @@ var File_buf_registry_plugin_v1beta1_plugin_service_proto protoreflect.FileDescr
 
 const file_buf_registry_plugin_v1beta1_plugin_service_proto_rawDesc = "" +
 	"\n" +
-	"0buf/registry/plugin/v1beta1/plugin_service.proto\x12\x1bbuf.registry.plugin.v1beta1\x1a!buf/registry/owner/v1/owner.proto\x1a,buf/registry/plugin/v1beta1/collection.proto\x1a(buf/registry/plugin/v1beta1/plugin.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a\x1bbuf/validate/validate.proto\"i\n" +
+	"0buf/registry/plugin/v1beta1/plugin_service.proto\x12\x1bbuf.registry.plugin.v1beta1\x1a!buf/registry/owner/v1/owner.proto\x1a,buf/registry/plugin/v1beta1/collection.proto\x1a(buf/registry/plugin/v1beta1/plugin.proto\x1a3buf/registry/priv/extension/v1beta1/extension.proto\x1a1buf/registry/priv/validate/v1beta1/validate.proto\x1a\x1bbuf/validate/validate.proto\"i\n" +
 	"\x11GetPluginsRequest\x12T\n" +
 	"\vplugin_refs\x18\x01 \x03(\v2&.buf.registry.plugin.v1beta1.PluginRefB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\n" +
 	"pluginRefs\"]\n" +
@@ -1137,23 +1142,23 @@ const file_buf_registry_plugin_v1beta1_plugin_service_proto_rawDesc = "" +
 	"\x15ORDER_CREATE_TIME_ASC\x10\x02\"\x86\x01\n" +
 	"\x13ListPluginsResponse\x120\n" +
 	"\x0fnext_page_token\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\rnextPageToken\x12=\n" +
-	"\aplugins\x18\x02 \x03(\v2#.buf.registry.plugin.v1beta1.PluginR\aplugins\"\xe1\x03\n" +
+	"\aplugins\x18\x02 \x03(\v2#.buf.registry.plugin.v1beta1.PluginR\aplugins\"\xdf\x03\n" +
 	"\x14CreatePluginsRequest\x12\\\n" +
-	"\x06values\x18\x01 \x03(\v27.buf.registry.plugin.v1beta1.CreatePluginsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xea\x02\n" +
+	"\x06values\x18\x01 \x03(\v27.buf.registry.plugin.v1beta1.CreatePluginsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xe8\x02\n" +
 	"\x05Value\x12D\n" +
 	"\towner_ref\x18\x01 \x01(\v2\x1f.buf.registry.owner.v1.OwnerRefB\x06\xbaH\x03\xc8\x01\x01R\bownerRef\x12\x1d\n" +
 	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x02\x18dR\x04name\x12W\n" +
 	"\n" +
 	"visibility\x18\x03 \x01(\x0e2-.buf.registry.plugin.v1beta1.PluginVisibilityB\b\xbaH\x05\x82\x01\x02\x10\x01R\n" +
 	"visibility\x12*\n" +
-	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12-\n" +
+	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02R\vdescription\x12+\n" +
 	"\n" +
-	"source_url\x18\x05 \x01(\tB\x0e\xbaH\v\xd8\x01\x01r\x06\x18\xff\x01\x88\x01\x01R\tsourceUrl\x12H\n" +
+	"source_url\x18\x05 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01R\tsourceUrl\x12H\n" +
 	"\x04type\x18\x06 \x01(\x0e2'.buf.registry.plugin.v1beta1.PluginTypeB\v\xbaH\b\xc8\x01\x01\x82\x01\x02\x10\x01R\x04type\"`\n" +
 	"\x15CreatePluginsResponse\x12G\n" +
-	"\aplugins\x18\x01 \x03(\v2#.buf.registry.plugin.v1beta1.PluginB\b\xbaH\x05\x92\x01\x02\b\x01R\aplugins\"\xdd\x04\n" +
+	"\aplugins\x18\x01 \x03(\v2#.buf.registry.plugin.v1beta1.PluginB\b\xbaH\x05\x92\x01\x02\b\x01R\aplugins\"\x99\x04\n" +
 	"\x14UpdatePluginsRequest\x12\\\n" +
-	"\x06values\x18\x01 \x03(\v27.buf.registry.plugin.v1beta1.UpdatePluginsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xe6\x03\n" +
+	"\x06values\x18\x01 \x03(\v27.buf.registry.plugin.v1beta1.UpdatePluginsRequest.ValueB\v\xbaH\b\x92\x01\x05\b\x01\x10\xfa\x01R\x06values\x1a\xa2\x03\n" +
 	"\x05Value\x12M\n" +
 	"\n" +
 	"plugin_ref\x18\x01 \x01(\v2&.buf.registry.plugin.v1beta1.PluginRefB\x06\xbaH\x03\xc8\x01\x01R\tpluginRef\x12^\n" +
@@ -1163,10 +1168,9 @@ const file_buf_registry_plugin_v1beta1_plugin_service_proto_rawDesc = "" +
 	"visibility\x88\x01\x01\x12O\n" +
 	"\x05state\x18\x03 \x01(\x0e2(.buf.registry.plugin.v1beta1.PluginStateB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x01R\x05state\x88\x01\x01\x12/\n" +
-	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x02R\vdescription\x88\x01\x01\x12t\n" +
+	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xde\x02H\x02R\vdescription\x88\x01\x01\x120\n" +
 	"\n" +
-	"source_url\x18\x05 \x01(\tBP\xbaHM\xba\x01E\n" +
-	"\furi_or_empty\x12\x19value must be a valid URI\x1a\x1athis == '' || this.isUri()r\x03\x18\xff\x01H\x03R\tsourceUrl\x88\x01\x01B\r\n" +
+	"source_url\x18\x05 \x01(\tB\f\xbaH\tr\a\x90\xee\x05\x01\x18\xff\x01H\x03R\tsourceUrl\x88\x01\x01B\r\n" +
 	"\v_visibilityB\b\n" +
 	"\x06_stateB\x0e\n" +
 	"\f_descriptionB\r\n" +
