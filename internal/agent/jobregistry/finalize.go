@@ -183,8 +183,9 @@ func (jr *JobRegistry) finalizeTakenJobSync(ctx context.Context, job *job.Job, r
 	jr.waitForDrain(ctx, job)
 	// The summary is sent in parallel with the streaming flush so a kill
 	// timer landing mid-drain cannot starve it behind the backlog (#143).
-	// Safe: scope state is quiescent after the drain above and each send
-	// has its own worker. Row ordering across log types is not promised.
+	// Each send has its own worker and scope state reads are mutex-guarded,
+	// so this is safe even when a truncated drain left the worker running.
+	// Row ordering across log types is not promised.
 	summaryIn := jobscope.SummaryLogInputs{
 		Identity:   job.Identity(),
 		Metadata:   job.Metadata(),
@@ -232,8 +233,9 @@ const drainProgressInterval = 5 * time.Second
 
 // waitForDrain blocks until the Job's event worker has consumed every
 // delivered event, or until ctx is done (the shutdown grace). On ctx
-// expiry the drain is truncated so Summary / streaming finalize can still
-// run (#205); the worker keeps processing until the process exits.
+// expiry the drain is truncated so the Agent exits within the grace. The
+// finalize sends that follow reuse the expired ctx, so manager delivery is
+// expected to fail; the worker keeps processing until the process exits.
 // Completion is Done(), not an empty queue: the worker may still be
 // inside the last event.
 func (jr *JobRegistry) waitForDrain(ctx context.Context, job *job.Job) {
