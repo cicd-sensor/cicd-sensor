@@ -4,7 +4,7 @@
 #
 # Runtime requires CAP_BPF + CAP_PERFMON + cgroup v2 access.
 
-FROM --platform=${BUILDPLATFORM:-linux/amd64} cgr.dev/chainguard/go:latest@sha256:21927274d7fdf2427b3299d791f78fa3732dcbc622c8cd1acea9b06b9dc3fe17 AS builder
+FROM --platform=${BUILDPLATFORM:-linux/amd64} cgr.dev/chainguard/go:latest@sha256:2753a185407730982e108658eea007443dcecf221d8e2d2ef3704d85901951e0 AS builder
 WORKDIR /src
 
 COPY go.mod go.sum ./
