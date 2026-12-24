@@ -71,7 +71,7 @@ This starts the agent in debug mode and uploads a debug artifact that includes t
 
 ```yaml
     steps:
-      - uses: cicd-sensor/cicd-sensor-action@2bc31a18949a77cd5f5bd452f24f00fbb507cdf6 # v0.0.41
+      - uses: cicd-sensor/cicd-sensor-action@a3012dd223e148a4d941e5fe456d275c9127746c # v0.0.42
         with:
           enable-debug: true
 ```
