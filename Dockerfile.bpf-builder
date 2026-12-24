@@ -7,7 +7,7 @@
 # clang / llvm from Wolfi; libbpf and vmlinux headers are vendored under
 # internal/agent/bpf/include/ so no header packages are installed in the image.
 
-FROM cgr.dev/chainguard/go:latest-dev@sha256:ce41856675ad8f9093b687b7b0a61c770a29af1c13b4c24dbae8e0b6f7c68b3e
+FROM cgr.dev/chainguard/go:latest-dev@sha256:c75e6da1ce35c786d6f98f378403065e89d756434ed3d770a76b8d770e313de5
 
 USER root
 # clang-22 / llvm-22 matches the default pinned by cilium/ebpf upstream; bump
