@@ -38,7 +38,7 @@ type StepSummaryOptions struct {
 var stepSummaryTemplate = template.Must(template.New("stepsummary").Parse(`<hr />
 {{if .HeaderLink}}<a href="{{.HeaderLink}}">{{end}}<img src="{{.HeaderURL}}" width="650" alt="cicd-sensor - {{.OverallResult}}" />{{if .HeaderLink}}</a>{{end}}
 {{if .HealthFailed}}<p>Agent health check failed during the post step. Counts and rule hits are unavailable for this run.</p>
-{{end}}{{if .ResultUnavailable}}<p>The project result is unavailable for this run, so detections could not be checked.</p>
+{{end}}{{if eq .OverallResult "unavailable"}}<p>The project result is unavailable for this run, so detections could not be checked.</p>
 {{end}}{{if .RuleHits}}<h3>Top 5 rule matches</h3>
 <ul>
 {{range .RuleHits}}<li>{{.Emoji}} <code>{{.RuleID}}</code>{{if $.HTMLURL}} — <a href="{{$.HTMLURL}}#hits">Details</a>{{end}} — <strong>{{.Count}}</strong>{{template "processes" .}}</li>
@@ -62,13 +62,11 @@ type stepSummaryView struct {
 	HeaderLink    string
 	HTMLURL       string
 	HealthFailed  bool
-	// ResultUnavailable is set when no recognized result was provided.
-	ResultUnavailable bool
-	RuleHits          []stepSummaryRuleHit
-	Domains           []stepSummaryDomain
-	Networks          []stepSummaryNetwork
-	TimelineURL       string
-	TotalEvents       int
+	RuleHits      []stepSummaryRuleHit
+	Domains       []stepSummaryDomain
+	Networks      []stepSummaryNetwork
+	TimelineURL   string
+	TotalEvents   int
 }
 
 type stepSummaryRuleHit struct {
@@ -107,12 +105,11 @@ func RenderStepSummary(w io.Writer, result resultdoc.JobEventSummaryForReport, o
 	}
 
 	view := stepSummaryView{
-		OverallResult:     overallResult,
-		HeaderURL:         stepSummaryHeaderURL(overallResult),
-		HeaderLink:        opts.HTMLURL,
-		HTMLURL:           opts.HTMLURL,
-		HealthFailed:      opts.HealthFailed,
-		ResultUnavailable: overallResult == stepSummaryResultUnavailable,
+		OverallResult: overallResult,
+		HeaderURL:     stepSummaryHeaderURL(overallResult),
+		HeaderLink:    opts.HTMLURL,
+		HTMLURL:       opts.HTMLURL,
+		HealthFailed:  opts.HealthFailed,
 	}
 	if !opts.HealthFailed {
 		view.RuleHits = topStepSummaryRuleHits(result.Hits, stepSummaryTopN)
