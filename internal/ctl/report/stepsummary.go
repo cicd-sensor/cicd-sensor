@@ -38,7 +38,7 @@ type StepSummaryOptions struct {
 var stepSummaryTemplate = template.Must(template.New("stepsummary").Parse(`<hr />
 {{if .HeaderLink}}<a href="{{.HeaderLink}}">{{end}}<img src="{{.HeaderURL}}" width="650" alt="cicd-sensor - {{.OverallResult}}" />{{if .HeaderLink}}</a>{{end}}
 {{if .HealthFailed}}<p>Agent health check failed during the post step. Counts and rule hits are unavailable for this run.</p>
-{{end}}{{if eq .OverallResult "unavailable"}}<p>The project result is unavailable for this run, so detections could not be checked.</p>
+{{end}}{{if eq .OverallResult "unavailable"}}<p>The project result is unavailable for this run.</p>
 {{end}}{{if .RuleHits}}<h3>Top 5 rule matches</h3>
 <ul>
 {{range .RuleHits}}<li>{{.Emoji}} <code>{{.RuleID}}</code>{{if $.HTMLURL}} — <a href="{{$.HTMLURL}}#hits">Details</a>{{end}} — <strong>{{.Count}}</strong>{{template "processes" .}}</li>
