@@ -125,10 +125,16 @@ func TestOutputRouter_OutputSettings_UsesSinkFlushPolicy(t *testing.T) {
 	runtimeEvent := sinktest.New("runtime_event")
 	runtimeEvent.SetFlushPolicy(sink.FlushPolicy{FlushThresholdBytes: 4 * 1024 * 1024, FlushIntervalSeconds: 60})
 
-	router := newOutputRouterForTest(map[logtype.LogType]sink.Sink{
-		logtype.Detection:    detection,
-		logtype.RuntimeEvent: runtimeEvent,
-	})
+	stubBuildSink(t, map[string]sink.Sink{"fake-detection": detection, "fake-runtime-event": runtimeEvent})
+
+	//nolint:exhaustruct,exhaustruct_v5 // Omitted flush settings are the case under test.
+	router, err := BuildOutputs(t.Context(), testLogger,
+		SinksConfig{"d": {Type: "fake-detection"}, "r": {Type: "fake-runtime-event"}},
+		LogsConfig{string(logtype.Detection): {Sink: "d"}, string(logtype.RuntimeEvent): {Sink: "r"}},
+	)
+	if err != nil {
+		t.Fatalf("build outputs: %v", err)
+	}
 
 	got := router.OutputSettings()
 	if !got.GetDetection().GetEnabled() ||
@@ -154,6 +160,106 @@ func TestBuildOutputs_NoOutputReturnsNil(t *testing.T) {
 	if router != nil {
 		t.Fatalf("router: got %#v, want nil", router)
 	}
+}
+
+const (
+	testDefaultFlushBytes   = 128 * 1024 * 1024
+	testDefaultFlushSeconds = 60
+)
+
+//nolint:paralleltest // buildRuntimeEventOutput replaces the package-level buildSink.
+func TestBuildOutputs_AppliesFlushOverrides(t *testing.T) {
+	tests := []struct {
+		name        string
+		bytes       *uint32
+		seconds     *uint32
+		wantBytes   uint32
+		wantSeconds uint32
+	}{
+		{"omitted settings keep the sink defaults", nil, nil, testDefaultFlushBytes, testDefaultFlushSeconds},
+		{"both settings override the defaults", new(uint32(32 << 20)), new(uint32(30)), 32 << 20, 30},
+		{"minimum threshold keeps the default interval", new(uint32(1)), nil, 1, testDefaultFlushSeconds},
+		{"minimum interval keeps the default threshold", nil, new(uint32(1)), testDefaultFlushBytes, 1},
+		{
+			"the defaults themselves are allowed",
+			new(uint32(testDefaultFlushBytes)), new(uint32(testDefaultFlushSeconds)),
+			testDefaultFlushBytes, testDefaultFlushSeconds,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			router, _, err := buildRuntimeEventOutput(t, test.bytes, test.seconds)
+			if err != nil {
+				t.Fatalf("build outputs: %v", err)
+			}
+
+			got := router.OutputSettings().GetRuntimeEvent()
+			if !got.GetEnabled() ||
+				got.GetFlushThresholdBytes() != test.wantBytes ||
+				got.GetFlushIntervalSeconds() != test.wantSeconds {
+				t.Fatalf("runtime event: got %+v, want %d bytes, %d seconds", got, test.wantBytes, test.wantSeconds)
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // buildRuntimeEventOutput replaces the package-level buildSink.
+func TestBuildOutputs_RejectsOutOfRangeFlushOverrides(t *testing.T) {
+	tests := []struct {
+		name    string
+		bytes   *uint32
+		seconds *uint32
+	}{
+		{"agents read a zero threshold as disabled", new(uint32(0)), nil},
+		{"threshold above the sink default", new(uint32(testDefaultFlushBytes + 1)), nil},
+		{"agents read a zero interval as disabled", nil, new(uint32(0))},
+		{"interval above the sink default", nil, new(uint32(testDefaultFlushSeconds + 1))},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, dst, err := buildRuntimeEventOutput(t, test.bytes, test.seconds)
+			if !errors.Is(err, errFlushSettingOutOfRange) {
+				t.Fatalf("error: got %v, want %v", err, errFlushSettingOutOfRange)
+			}
+
+			if got := dst.Closes(); got != 1 {
+				t.Fatalf("sink closes: got %d, want 1", got)
+			}
+		})
+	}
+}
+
+func buildRuntimeEventOutput(t *testing.T, flushBytes, flushSeconds *uint32) (*OutputRouter, *sinktest.Sink, error) {
+	t.Helper()
+
+	dst := sinktest.New("runtime_event")
+	dst.SetFlushPolicy(sink.FlushPolicy{
+		FlushThresholdBytes:  testDefaultFlushBytes,
+		FlushIntervalSeconds: testDefaultFlushSeconds,
+	})
+
+	stubBuildSink(t, map[string]sink.Sink{"fake": dst})
+
+	//nolint:exhaustruct,exhaustruct_v5 // stubBuildSink reads only Type.
+	router, err := BuildOutputs(t.Context(), testLogger, SinksConfig{"out": {Type: "fake"}}, LogsConfig{
+		string(logtype.RuntimeEvent): {Sink: "out", FlushThresholdBytes: flushBytes, FlushIntervalSeconds: flushSeconds},
+	})
+
+	return router, dst, err
+}
+
+// stubBuildSink makes BuildOutputs use the given sinks, keyed by SinkConfig.Type.
+func stubBuildSink(t *testing.T, sinksByType map[string]sink.Sink) {
+	t.Helper()
+
+	originalBuilder := buildSink
+	buildSink = func(_ context.Context, _ *slog.Logger, sc SinkConfig) (sink.Sink, error) {
+		return sinksByType[sc.Type], nil
+	}
+
+	t.Cleanup(func() { buildSink = originalBuilder })
 }
 
 func TestBuildOutputs_ClosesCreatedSinksOnBuildFailure(t *testing.T) {

@@ -1,6 +1,8 @@
 package manager
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -559,6 +561,55 @@ logs:
 			}
 			if tt.assertCfg != nil {
 				tt.assertCfg(t, cfg)
+			}
+		})
+	}
+}
+
+func TestLoadStartupConfig_FlushSettings(t *testing.T) {
+	t.Parallel()
+
+	const runtimeEvent = "runtime_event"
+
+	tests := []struct {
+		name    string
+		logName string
+		setting string
+		wantErr error
+	}{
+		{"runtime_event accepts a threshold", runtimeEvent, "flush_threshold_bytes: 33554432", nil},
+		{"runtime_event accepts an interval", runtimeEvent, "flush_interval_seconds: 30", nil},
+		{"summary is sent immediately", "summary", "flush_threshold_bytes: 1", errFlushSettingsNotAllowed},
+		{"detection is sent immediately", "detection", "flush_interval_seconds: 1", errFlushSettingsNotAllowed},
+		{"an explicit zero is not treated as omitted", "summary", "flush_interval_seconds: 0", errFlushSettingsNotAllowed},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg, err := loadStartupConfigFromString(t, fmt.Sprintf(`
+sinks:
+  s3-out:
+    type: aws_s3
+    uri: s3://bucket/logs
+    region: us-east-1
+logs:
+  %s:
+    sink: s3-out
+    %s
+`, test.logName, test.setting))
+			if !errors.Is(err, test.wantErr) {
+				t.Fatalf("error: got %v, want %v", err, test.wantErr)
+			}
+
+			if err != nil {
+				return
+			}
+
+			got := cfg.Logs[test.logName]
+			if (got.FlushThresholdBytes == nil) == (got.FlushIntervalSeconds == nil) {
+				t.Fatalf("flush settings: got %+v, want only %q set", got, test.setting)
 			}
 		})
 	}

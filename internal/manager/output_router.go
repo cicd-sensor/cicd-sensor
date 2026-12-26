@@ -20,13 +20,17 @@ const (
 	outputRetryJitterFrac = 0.30
 )
 
-var errNoCollectorSinks = errors.New("collector sinks are not configured")
+var (
+	errNoCollectorSinks       = errors.New("collector sinks are not configured")
+	errFlushSettingOutOfRange = errors.New("flush setting is out of range")
+)
 
 // OutputRouter owns the manager sinks selected by manager.yaml log routing.
 type OutputRouter struct {
-	logger  *slog.Logger
-	perKind map[logtype.LogType]sink.Sink
-	sinks   []sink.Sink
+	logger        *slog.Logger
+	perKind       map[logtype.LogType]sink.Sink
+	flushPolicies map[logtype.LogType]sink.FlushPolicy
+	sinks         []sink.Sink
 
 	sleep  func(context.Context, time.Duration) error
 	jitter func(time.Duration) time.Duration
@@ -56,6 +60,8 @@ func BuildOutputs(ctx context.Context, logger *slog.Logger, sinks SinksConfig, l
 	}
 
 	perKind := make(map[logtype.LogType]sink.Sink, len(logs))
+	flushPolicies := make(map[logtype.LogType]sink.FlushPolicy, len(logs))
+
 	for logName, logOutput := range logs {
 		logKind, ok := logtype.Parse(logName)
 		if !ok {
@@ -71,7 +77,14 @@ func BuildOutputs(ctx context.Context, logger *slog.Logger, sinks SinksConfig, l
 			}
 			return nil, fmt.Errorf("logs.%s.sink %q is not a defined sink name", logName, logOutput.Sink)
 		}
+
+		flushPolicy, err := resolveFlushPolicy(logName, logOutput, dst.FlushPolicy(logKind))
+		if err != nil {
+			return nil, errors.Join(err, closeSinks(createdSinks))
+		}
+
 		perKind[logKind] = dst
+		flushPolicies[logKind] = flushPolicy
 	}
 	if len(perKind) == 0 {
 		if closeErr := closeSinks(createdSinks); closeErr != nil {
@@ -80,12 +93,41 @@ func BuildOutputs(ctx context.Context, logger *slog.Logger, sinks SinksConfig, l
 		return nil, nil
 	}
 	return &OutputRouter{
-		logger:  logger.With("component", "output_router"),
-		perKind: perKind,
-		sinks:   createdSinks,
-		sleep:   sleepContext,
-		jitter:  jitterDelay,
+		logger:        logger.With("component", "output_router"),
+		perKind:       perKind,
+		flushPolicies: flushPolicies,
+		sinks:         createdSinks,
+		sleep:         sleepContext,
+		jitter:        jitterDelay,
 	}, nil
+}
+
+// resolveFlushPolicy applies the operator's overrides to the sink's default
+// policy. Overrides can only lower the defaults, because the object storage
+// defaults are sized to keep a compressed batch under managerMaxRequestBytes.
+// Zero is rejected because agents treat it as "never flush on this condition".
+func resolveFlushPolicy(logName string, logOutput LogOutput, defaults sink.FlushPolicy) (sink.FlushPolicy, error) {
+	policy := defaults
+
+	if threshold := logOutput.FlushThresholdBytes; threshold != nil {
+		if *threshold < 1 || *threshold > defaults.FlushThresholdBytes {
+			return sink.FlushPolicy{}, fmt.Errorf("logs.%s.flush_threshold_bytes: %w: must be between 1 and %d",
+				logName, errFlushSettingOutOfRange, defaults.FlushThresholdBytes)
+		}
+
+		policy.FlushThresholdBytes = *threshold
+	}
+
+	if interval := logOutput.FlushIntervalSeconds; interval != nil {
+		if *interval < 1 || *interval > defaults.FlushIntervalSeconds {
+			return sink.FlushPolicy{}, fmt.Errorf("logs.%s.flush_interval_seconds: %w: must be between 1 and %d",
+				logName, errFlushSettingOutOfRange, defaults.FlushIntervalSeconds)
+		}
+
+		policy.FlushIntervalSeconds = *interval
+	}
+
+	return policy, nil
 }
 
 func buildNamedSink(ctx context.Context, logger *slog.Logger, sc SinkConfig) (sink.Sink, error) {
@@ -116,11 +158,10 @@ func (r *OutputRouter) OutputSettings() *managerv1beta1.OutputSettings {
 }
 
 func (r *OutputRouter) outputSetting(logKind logtype.LogType) *managerv1beta1.OutputSetting {
-	dst := r.perKind[logKind]
-	if dst == nil {
+	policy, ok := r.flushPolicies[logKind]
+	if !ok {
 		return &managerv1beta1.OutputSetting{}
 	}
-	policy := dst.FlushPolicy(logKind)
 	return &managerv1beta1.OutputSetting{
 		Enabled:              true,
 		FlushThresholdBytes:  policy.FlushThresholdBytes,
