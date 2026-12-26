@@ -16,9 +16,13 @@ import (
 )
 
 const (
-	StepSummaryHeaderDetected   = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-detected.svg"
-	StepSummaryHeaderPassed     = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-passed.svg"
-	StepSummaryHeaderTerminated = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-terminated.svg"
+	StepSummaryHeaderDetected    = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-detected.svg"
+	StepSummaryHeaderPassed      = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-passed.svg"
+	StepSummaryHeaderTerminated  = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-terminated.svg"
+	StepSummaryHeaderUnavailable = "https://raw.githubusercontent.com/cicd-sensor/cicd-sensor-action/refs/heads/main/assets/header-unavailable.svg"
+
+	// A missing or unrecognized result must not render as passed.
+	stepSummaryResultUnavailable = "unavailable"
 
 	stepSummaryTopN         = 5
 	stepSummaryProcessLimit = 5
@@ -34,6 +38,7 @@ type StepSummaryOptions struct {
 var stepSummaryTemplate = template.Must(template.New("stepsummary").Parse(`<hr />
 {{if .HeaderLink}}<a href="{{.HeaderLink}}">{{end}}<img src="{{.HeaderURL}}" width="650" alt="cicd-sensor - {{.OverallResult}}" />{{if .HeaderLink}}</a>{{end}}
 {{if .HealthFailed}}<p>Agent health check failed during the post step. Counts and rule hits are unavailable for this run.</p>
+{{end}}{{if eq .OverallResult "unavailable"}}<p>The project result is unavailable for this run.</p>
 {{end}}{{if .RuleHits}}<h3>Top 5 rule matches</h3>
 <ul>
 {{range .RuleHits}}<li>{{.Emoji}} <code>{{.RuleID}}</code>{{if $.HTMLURL}} — <a href="{{$.HTMLURL}}#hits">Details</a>{{end}} — <strong>{{.Count}}</strong>{{template "processes" .}}</li>
@@ -89,7 +94,7 @@ type stepSummaryNetwork struct {
 
 // RenderStepSummary writes the GitHub Step Summary HTML for result to w.
 func RenderStepSummary(w io.Writer, result resultdoc.JobEventSummaryForReport, opts StepSummaryOptions) error {
-	overallResult := resultdoc.ResultPassed
+	overallResult := stepSummaryResultUnavailable
 	if opts.HealthFailed {
 		overallResult = "health_failed"
 	} else {
@@ -312,7 +317,9 @@ func stepSummaryHeaderURL(overallResult string) string {
 		return StepSummaryHeaderDetected
 	case resultdoc.ResultTerminated, "health_failed":
 		return StepSummaryHeaderTerminated
-	default:
+	case resultdoc.ResultPassed:
 		return StepSummaryHeaderPassed
+	default:
+		return StepSummaryHeaderUnavailable
 	}
 }

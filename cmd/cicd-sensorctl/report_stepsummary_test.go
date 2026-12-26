@@ -195,7 +195,8 @@ func TestRunReportStepSummary_ResultHeaders(t *testing.T) {
 		{name: "passed", result: resultdoc.ResultPassed, want: report.StepSummaryHeaderPassed},
 		{name: "detected", result: resultdoc.ResultDetected, want: report.StepSummaryHeaderDetected},
 		{name: "terminated", result: resultdoc.ResultTerminated, want: report.StepSummaryHeaderTerminated},
-		{name: "unknown falls back to passed", result: "javascript:alert(1)", want: report.StepSummaryHeaderPassed},
+		{name: "unknown is unavailable", result: "javascript:alert(1)", want: report.StepSummaryHeaderUnavailable},
+		{name: "empty is unavailable", result: "", want: report.StepSummaryHeaderUnavailable},
 	}
 	for _, tt := range tests {
 		tt := tt
@@ -221,6 +222,29 @@ func TestRunReportStepSummary_ResultHeaders(t *testing.T) {
 				t.Fatalf("output:\n%s\nwant header %s", stdout.String(), tt.want)
 			}
 		})
+	}
+}
+
+func TestRunReportStepSummary_EmptyInputIsUnavailable(t *testing.T) {
+	t.Parallel()
+
+	var stdout, stderr bytes.Buffer
+	code, err := runReportStepSummary(context.Background(), nil, strings.NewReader(""), &stdout, &stderr)
+	if err != nil {
+		t.Fatalf("runReportStepSummary: %v", err)
+	}
+	if code != 0 {
+		t.Fatalf("exit code: got %d, want 0", code)
+	}
+	got := stdout.String()
+	if !strings.Contains(got, report.StepSummaryHeaderUnavailable) {
+		t.Fatalf("missing unavailable header:\n%s", got)
+	}
+	if strings.Contains(got, report.StepSummaryHeaderPassed) {
+		t.Fatalf("empty input must not render as passed:\n%s", got)
+	}
+	if !strings.Contains(got, "project result is unavailable") {
+		t.Fatalf("missing unavailable message:\n%s", got)
 	}
 }
 
