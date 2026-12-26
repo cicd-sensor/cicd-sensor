@@ -3,6 +3,7 @@ package manager
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -19,6 +20,9 @@ type startupBindConfig struct {
 	Address string `yaml:"address"`
 	Port    *int   `yaml:"port"`
 }
+
+var errFlushSettingsNotAllowed = errors.New(
+	"flush_threshold_bytes and flush_interval_seconds are only valid for runtime_event")
 
 const (
 	defaultBindAddress = "0.0.0.0"
@@ -101,12 +105,17 @@ type SinkConfig struct {
 	Topic        string `yaml:"topic,omitempty"`
 }
 
-// LogsConfig maps a log type to one sink name.
+// LogsConfig maps a log type to its output settings.
 type LogsConfig map[string]LogOutput
 
-// LogOutput selects the named sink for one manager-ingested log.
+// LogOutput selects the named sink for one manager-ingested log. The flush
+// settings are valid only for runtime_event; nil keeps the sink's default.
+//
+//nolint:tagliatelle // manager.yaml keys are snake_case.
 type LogOutput struct {
-	Sink string `yaml:"sink"`
+	Sink                 string  `yaml:"sink"`
+	FlushThresholdBytes  *uint32 `yaml:"flush_threshold_bytes,omitempty"`
+	FlushIntervalSeconds *uint32 `yaml:"flush_interval_seconds,omitempty"`
 }
 
 // LoadStartupConfig reads and validates the manager startup config file.
@@ -268,6 +277,11 @@ func validateLogs(logs LogsConfig, sinks SinksConfig) error {
 		}
 		if _, ok := sinks[logOutput.Sink]; !ok {
 			return fmt.Errorf("logs.%s.sink %q is not a defined sink name", logName, logOutput.Sink)
+		}
+
+		hasFlushSettings := logOutput.FlushThresholdBytes != nil || logOutput.FlushIntervalSeconds != nil
+		if hasFlushSettings && logName != string(logtype.RuntimeEvent) {
+			return fmt.Errorf("logs.%s: %w", logName, errFlushSettingsNotAllowed)
 		}
 	}
 	return nil

@@ -25,7 +25,7 @@ const (
 )
 
 // FlushPolicy tells the agent how to batch one log type before sending it to
-// the manager. It is manager-owned policy, not operator YAML.
+// the manager.
 type FlushPolicy struct {
 	FlushThresholdBytes  uint32
 	FlushIntervalSeconds uint32
@@ -54,7 +54,8 @@ type Sink interface {
 	// Name returns a human-readable identifier for logs and diagnostics.
 	Name() string
 
-	// FlushPolicy returns the agent-side batching policy preferred by this
-	// destination for one log type.
+	// FlushPolicy returns this destination's default agent-side batching policy
+	// for one log type. Its values are also the upper bounds for operator
+	// overrides.
 	FlushPolicy(logKind logtype.LogType) FlushPolicy
 }

@@ -181,7 +181,7 @@ For richer routing (per-log-kind destinations, multiple sinks), see
 | `monitor_mode` | Treat `terminate` rules as `detect` rules. Use this for first rollout or collection-only operation without job stopping. | `false` | Manager restart |
 | `redact_process_args` | Redact credential-like values and shorten long process arguments before the Agent sends Detection and Runtime Event Logs to the manager. Set to `false` only when the manager sinks are approved to receive captured process arguments. Agent-direct outputs remain redacted. | `true` | Manager restart |
 | `sinks` | Physical cloud output destinations, such as S3, GCS, Azure Blob, or Pub/Sub. | none | Manager restart |
-| `logs` | Mapping from each manager-ingested `log_type` to one configured sink. | none | Manager restart |
+| `logs` | Mapping from each manager-ingested `log_type` to one configured sink. `runtime_event` also accepts [flush settings](#runtime-event-buffering). | none | Manager restart |
 
 The custom rule bundle is configured separately with `--rules-file` or
 `CICD_SENSOR_MANAGER_RULES_FILE`. The manager rechecks that file on each
@@ -291,6 +291,42 @@ logs:
   runtime_event:
     sink: pubsub-runtime-event
 ```
+
+### Runtime Event buffering
+
+The Agent buffers Runtime Event Logs separately for each job, so buffer memory scales with the number of concurrent jobs on a node.
+It sends a job's buffer to the Manager when the buffer reaches a size threshold or when an interval passes, whichever comes first.
+
+To reduce Agent memory on nodes that run many jobs at once, lower the threshold:
+
+```yaml
+logs:
+  runtime_event:
+    sink: s3-out
+    flush_threshold_bytes: 33554432   # 32 MiB
+    flush_interval_seconds: 30
+```
+
+Both settings are optional. Each accepts a value from 1 up to the default for the sink type:
+
+| Setting | Purpose | Default and maximum for S3, GCS, and Azure Blob | Default and maximum for Pub/Sub |
+| --- | --- | --- | --- |
+| `flush_threshold_bytes` | Uncompressed log bytes to buffer per job before sending | `134217728` (128 MiB) | `262144` (256 KiB) |
+| `flush_interval_seconds` | Longest time to buffer logs before sending | `60` | `5` |
+
+The Manager doesn't start if a value is out of range, or if either setting is on `summary` or `detection`.
+The Agent sends those logs immediately.
+
+With the 128 MiB default, plan for about 290 MiB of Agent memory per busy job, in addition to what the Agent uses when idle.
+The following peaks are for the log buffers of six concurrent jobs, each generating 8,000 records of 1.4 KB per second:
+
+| `flush_threshold_bytes` | Peak memory for six jobs | Approximate memory per job |
+| --- | --- | --- |
+| 128 MiB (default) | 1,711 MiB | 290 MiB |
+| 16 MiB | 306 MiB | 50 MiB |
+
+A lower threshold sends more requests to the Manager and writes more, smaller objects to the bucket.
+While the Manager is slow or unreachable, the Agent also queues up to 65,536 records per job outside the buffer, and drops new records when that queue is full.
 
 ### Sink authentication
 
