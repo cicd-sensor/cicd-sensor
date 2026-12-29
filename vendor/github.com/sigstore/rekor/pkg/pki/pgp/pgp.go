@@ -76,6 +76,10 @@ func parseSignaturePacket(op *packet.OpaquePacket) (*parsedSignature, bool, erro
 		return &parsedSignature{v3: sig}, false, nil
 	}
 
+	if op.Tag == packetTagPrivateKey || op.Tag == packetTagPrivateSubkey {
+		return nil, false, pgperrors.StructuralError("non signature packet found")
+	}
+
 	p, err := op.Parse()
 	if isSkippablePacketError(err) {
 		return nil, true, nil
@@ -276,6 +280,49 @@ func (s Signature) Verify(r io.Reader, k any, _ ...sigsig.VerifyOption) error {
 	return verifyDetached(key.key, r, sigBody)
 }
 
+const (
+	packetTagPrivateKey    uint8 = 5
+	packetTagPrivateSubkey uint8 = 7
+)
+
+// readPublicKeyRing verifies that the OpenPGP packet stream contains no
+// private key packets and that every packet is fully consumed by packet.Read
+// before passing it to openpgp.ReadKeyRing. This avoids both accepting secret
+// key material and smuggling private key packets inside streaming packets
+// (e.g. SymmetricallyEncrypted, Compressed, LiteralData) or trailing bytes of
+// another packet, which would otherwise trigger expensive RSA private key
+// validation on untrusted inputs.
+func readPublicKeyRing(r io.Reader) (openpgp.EntityList, error) {
+	var clean bytes.Buffer
+	packets := packet.NewOpaqueReader(r)
+	for {
+		op, err := packets.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		if op.Tag == packetTagPrivateKey || op.Tag == packetTagPrivateSubkey {
+			return nil, errors.New("PGP private keys are not supported")
+		}
+
+		var pktBuf bytes.Buffer
+		if err := op.Serialize(&pktBuf); err != nil {
+			return nil, err
+		}
+		pktBytes := pktBuf.Bytes()
+
+		pktReader := bytes.NewReader(pktBytes)
+		if _, _ = packet.Read(pktReader); pktReader.Len() > 0 {
+			return nil, pgperrors.StructuralError("unexpected trailing data in PGP packet")
+		}
+
+		clean.Write(pktBytes)
+	}
+	return openpgp.ReadKeyRing(&clean)
+}
+
 // PublicKey Public Key that follows the PGP standard; supports both armored & binary detached signatures
 type PublicKey struct {
 	key openpgp.EntityList
@@ -312,10 +359,10 @@ func NewPublicKey(r io.Reader) (*PublicKey, error) {
 				// we have a complete armored message; process it
 				keyBlock, err := armor.Decode(&inputBuffer)
 				if err == nil {
-					if keyBlock.Type != openpgp.PublicKeyType && keyBlock.Type != openpgp.PrivateKeyType {
+					if keyBlock.Type != openpgp.PublicKeyType {
 						return nil, errors.New("invalid PGP type detected")
 					}
-					keys, err := openpgp.ReadKeyRing(keyBlock.Body)
+					keys, err := readPublicKeyRing(keyBlock.Body)
 					if err != nil {
 						return nil, fmt.Errorf("error reading PGP public key: %w", err)
 					}
@@ -335,7 +382,7 @@ func NewPublicKey(r io.Reader) (*PublicKey, error) {
 		}
 	} else {
 		// process as binary
-		k.key, err = openpgp.ReadKeyRing(bufferedReader)
+		k.key, err = readPublicKeyRing(bufferedReader)
 		if err != nil {
 			return nil, fmt.Errorf("error reading binary PGP public key: %w", err)
 		}
