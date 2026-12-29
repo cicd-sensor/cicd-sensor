@@ -1,3 +1,41 @@
+# Release (2026-12-21)
+
+## General Highlights
+* **Dependency Update**: Updated to the latest SDK module versions
+
+## Module Highlights
+* `github.com/aws/smithy-go`: v1.32.0
+  * **Feature**: Generate a SmithySchema method on modeled error types that returns the error's schema, and include the smithy.api#retryable trait (traits.Retryable) in generated schemas.
+  * **Bug Fix**: Reject empty httpLabel values during serialization instead of sending a request with a collapsed path, and stop discarding errors from writing path labels.
+
+# Release (2026-12-17)
+
+## General Highlights
+* **Bug Fix**: WriteTo on a closed request body now returns a nil error instead of io.EOF.
+* **Dependency Update**: Updated to the latest SDK module versions
+
+# Release (2026-12-16)
+
+## General Highlights
+* **Dependency Update**: Bump minimum Go version to 1.25.
+* **Dependency Update**: Updated to the latest SDK module versions
+
+## Module Highlights
+* `github.com/aws/smithy-go`: v1.31.1
+  * **Bug Fix**: Fix a data race, and spans overwriting each other, when two tracing spans are started from the same context.
+  * **Bug Fix**: Fix generated deserializers for flattened lists and maps discarding earlier elements when other members are interleaved between them in the response, e.g. S3 `ListObjectVersions` dropping `Version` elements that precede a `DeleteMarker`.
+
+# Release (2026-12-15)
+
+## General Highlights
+* **Dependency Update**: Updated to the latest SDK module versions
+
+## Module Highlights
+* `github.com/aws/smithy-go`: v1.31.0
+  * **Feature**: Add support for the smithy.protocols#rpcv2Json protocol.
+  * **Feature**: Support arbitrary-precision numbers (bigInteger and bigDecimal) under schema serde.
+  * **Bug Fix**: **BREAKING CHANGE**: Replace `ShapeSerializer.WriteBigFloat` and `ShapeDeserializer.ReadBigFloat` with `WriteBigDecimal` and `ReadBigDecimal`, which take a `*smithy.BigDecimal` (`**smithy.BigDecimal` for reads). `big.Float` has a binary mantissa and cannot represent arbitrary-precision base 10 values, so a value such as 0.1 was rounded, and it has no notion of scale. `smithy.BigDecimal` holds an arbitrary-size base 10 coefficient and a scale, so values and their scale, including trailing zeros, survive serialization exactly. `ShapeDeserializer.ReadBigInt` also now takes a `**big.Int` so the deserializer can allocate the result.
+
 # Release (2026-12-14)
 
 ## General Highlights
