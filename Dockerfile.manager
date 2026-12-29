@@ -3,7 +3,7 @@
 # cicd-sensor-manager container image (standard deploy).
 #
 
-FROM --platform=${BUILDPLATFORM:-linux/amd64} cgr.dev/chainguard/go:latest@sha256:2753a185407730982e108658eea007443dcecf221d8e2d2ef3704d85901951e0 AS builder
+FROM --platform=${BUILDPLATFORM:-linux/amd64} cgr.dev/chainguard/go:latest@sha256:aa1eb9a38526c7d6e3709296d843e28665745bc4ff996308097b808b16eca381 AS builder
 WORKDIR /src
 
 COPY go.mod go.sum ./
