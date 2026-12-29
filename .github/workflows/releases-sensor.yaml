@@ -123,7 +123,7 @@ jobs:
       # at job end, which the downstream sign-tarballs and image
       # jobs sign with actions/attest as a runtime-trace attestation.
       - name: Start cicd-sensor (self-monitoring)
-        uses: cicd-sensor/cicd-sensor-action@2bc31a18949a77cd5f5bd452f24f00fbb507cdf6 # v0.0.41
+        uses: cicd-sensor/cicd-sensor-action@a3012dd223e148a4d941e5fe456d275c9127746c # v0.0.42
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -475,7 +475,7 @@ jobs:
       # issue via the cicd-sensor-action-bump GitHub App.
       - name: Mint GitHub App token (cicd-sensor-action-bump)
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.ACTION_BUMP_APP_CLIENT_ID }}
           private-key: ${{ secrets.ACTION_BUMP_APP_PRIVATE_KEY }}
