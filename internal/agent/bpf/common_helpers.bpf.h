@@ -17,9 +17,8 @@ struct iov_iter___legacy {
     const struct iovec *iov;
 } __attribute__((preserve_access_index));
 
-static __always_inline void note_ringbuf_drop(void)
+static __always_inline void note_ringbuf_drop(__u32 key)
 {
-    __u32 key = 0;
     __u64 *count = bpf_map_lookup_elem(&ringbuf_drop_count, &key);
 
     // ringbuf_drop_count is per-CPU, so each invocation updates only the
@@ -58,13 +57,48 @@ static __always_inline void zero_argv_blob_bytes(char *buf)
         words[i] = zero_word;
 }
 
-// Reserve ringbuf storage and fail from the enclosing hook if the buffer is full.
+// Losing one fork or cgroup sample also breaks the attribution of every later
+// sample from that process tree or container. So only lifecycle samples may use
+// the last quarter of the ringbuf; a burst of any other kind stops short of it.
+//
+// A second ringbuf would isolate them too, but userspace attributes each sample
+// from the process and cgroup state at that point in the stream, and two
+// buffers have no common order.
+static __always_inline bool ringbuf_has_event_room(void)
+{
+    __u64 size = bpf_ringbuf_query(&events, BPF_RB_RING_SIZE);
+
+    return bpf_ringbuf_query(&events, BPF_RB_AVAIL_DATA) < size - size / 4;
+}
+
+// Reserve storage for a sample that is not a lifecycle sample. Returns NULL and
+// counts the drop when there is no room. size must be a compile-time constant.
+static __always_inline void *reserve_event_sample(__u64 size)
+{
+    void *sample = NULL;
+
+    if (ringbuf_has_event_room())
+        sample = bpf_ringbuf_reserve(&events, size, 0);
+    if (!sample)
+        note_ringbuf_drop(RINGBUF_DROP_EVENT);
+    return sample;
+}
+
+// Reserve ringbuf storage and fail from the enclosing hook if there is no room.
 // fail_stmt keeps connect hooks free to return their pass verdict.
 #define RESERVE_SAMPLE(var, type, fail_stmt)                        \
+    type *var = reserve_event_sample(sizeof(*var));                 \
+    do {                                                            \
+        if (!var)                                                   \
+            fail_stmt;                                              \
+    } while (0)
+
+// For lifecycle samples only: may use the whole ringbuf.
+#define RESERVE_LIFECYCLE_SAMPLE(var, type, fail_stmt)              \
     type *var = bpf_ringbuf_reserve(&events, sizeof(*var), 0);      \
     do {                                                            \
         if (!var) {                                                 \
-            note_ringbuf_drop();                                    \
+            note_ringbuf_drop(RINGBUF_DROP_LIFECYCLE);              \
             fail_stmt;                                              \
         }                                                           \
     } while (0)

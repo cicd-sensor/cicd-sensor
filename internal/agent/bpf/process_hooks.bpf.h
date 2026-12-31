@@ -101,7 +101,7 @@ int BPF_PROG(handle_sched_process_fork, struct task_struct *parent, struct task_
     if (!cgroup_is_tracked(cgroup_id))
         return 0;
 
-    RESERVE_SAMPLE(sample, struct fork_sample, return 0);
+    RESERVE_LIFECYCLE_SAMPLE(sample, struct fork_sample, return 0);
 
     sample->kind = SAMPLE_KIND_FORK;
     sample->_pad = 0;
@@ -130,7 +130,7 @@ int BPF_PROG(handle_sched_process_exec, struct task_struct *task, pid_t old_pid,
     if (!cgroup_is_tracked(cgroup_id))
         return 0;
 
-    RESERVE_SAMPLE(sample, struct exec_sample, return 0);
+    RESERVE_LIFECYCLE_SAMPLE(sample, struct exec_sample, return 0);
 
     sample->kind = SAMPLE_KIND_EXEC;
     sample->argv_truncated = 0;

@@ -126,9 +126,25 @@ struct {
     __type(value, struct http_scratch);
 } http_scratch SEC(".maps");
 
+// Per-CPU workspace for file_open samples, whose size depends on the path.
+// bpf_ringbuf_reserve() only takes a constant size, so the sample is built here
+// and copied into the ringbuf. Only handle_security_file_open may use this map:
+// on a given CPU, the kernel doesn't start a program again before it finishes,
+// but it can start another one, which would overwrite the sample.
 struct {
     __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
     __uint(max_entries, 1);
+    __type(key, __u32);
+    __type(value, struct file_open_sample);
+} file_open_scratch SEC(".maps");
+
+// ringbuf_drop_count keys. KernelIO.watchRingbufDrops names them in this order.
+#define RINGBUF_DROP_EVENT 0
+#define RINGBUF_DROP_LIFECYCLE 1
+
+struct {
+    __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+    __uint(max_entries, 2);
     __type(key, __u32);
     __type(value, __u64);
 } ringbuf_drop_count SEC(".maps");

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"unsafe"
 
 	bpfprog "github.com/cicd-sensor/cicd-sensor/internal/agent/bpf/generated"
 	"github.com/cicd-sensor/cicd-sensor/internal/agent/kerneltracker/kernelio"
@@ -94,14 +95,22 @@ func decodeFileLinkSample(raw []byte) (fileLinkSample, error) {
 }
 
 func decodeFileOpenSample(raw []byte) (fileOpenSample, error) {
-	if len(raw) != binary.Size(bpfprog.BPFProgramFileOpenSample{}) {
+	var sample bpfprog.BPFProgramFileOpenSample
+
+	// The sample ends after the path's NUL, but binary.Decode needs the whole
+	// struct, so decode a copy that is zero after the end of the sample.
+	var padded [unsafe.Sizeof(sample)]byte
+	if len(raw) <= int(unsafe.Offsetof(sample.Path)) || len(raw) > len(padded) {
 		return fileOpenSample{}, fmt.Errorf("unexpected file open sample size %d", len(raw))
 	}
 
-	var sample bpfprog.BPFProgramFileOpenSample
-	if err := binary.Read(bytes.NewReader(raw), binary.LittleEndian, &sample); err != nil {
+	copy(padded[:], raw)
+
+	_, err := binary.Decode(padded[:], binary.LittleEndian, &sample)
+	if err != nil {
 		return fileOpenSample{}, fmt.Errorf("read file open sample: %w", err)
 	}
+
 	if sample.Kind != kernelio.SampleKindFileOpen {
 		return fileOpenSample{}, fmt.Errorf("unexpected file open sample kind %d", sample.Kind)
 	}

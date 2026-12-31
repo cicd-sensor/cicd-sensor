@@ -33,41 +33,48 @@ static __always_inline bool file_is_read(__u32 flags)
 }
 
 // security_file_open sees user-visible opens and is allowlisted for bpf_d_path
-// on 5.15+. Use fentry instead of lsm/ so hosts do not need lsm=...,bpf.
+// on 5.15+, which gives a mount-aware path, unlike the dentry-walk fallback.
+// Use fentry instead of lsm/ so hosts do not need lsm=...,bpf.
 // dentry_open misses user open(2); it only covers in-kernel opens.
 SEC("fentry/security_file_open")
 int BPF_PROG(handle_security_file_open, struct file *file)
 {
-    struct path_scratch *scratch;
+    struct file_open_sample *sample;
+    __u32 key = 0;
     __u64 cgroup_id = current_cgroup_id();
     __u32 flags;
+    long path_len;
 
     if (!file || !cgroup_is_tracked(cgroup_id))
         return 0;
 
-    scratch = copy_bpf_d_path_to_scratch(&file->f_path);
-    flags = BPF_CORE_READ(file, f_flags);
-    RESERVE_SAMPLE(sample, struct file_open_sample, return 0);
+    sample = bpf_map_lookup_elem(&file_open_scratch, &key);
+    if (!sample)
+        return 0;
 
+    flags = BPF_CORE_READ(file, f_flags);
     sample->kind = SAMPLE_KIND_FILE_OPEN;
-    sample->is_write = 0;
-    sample->is_read = 0;
+    sample->is_write = file_is_write(flags);
+    sample->is_read = file_is_read(flags);
     sample->path_truncated = 0;
     sample->_pad0 = 0;
     SET_TASK_HEADER(sample, cgroup_id);
     sample->flags = flags;
-    sample->is_write = file_is_write(flags);
-    sample->is_read = file_is_read(flags);
 
-    if (scratch) {
-        __builtin_memcpy(sample->path, scratch->buf, sizeof(sample->path));
-    } else {
+    // The length includes the NUL.
+    path_len = bpf_d_path(&file->f_path, sample->path, sizeof(sample->path));
+    if (path_len <= 0 || path_len > (long)sizeof(sample->path)) {
         // Treat unavailable or overlong paths as incomplete, never as exact.
-        zero_path_bytes(sample->path);
+        sample->path[0] = '\0';
         sample->path_truncated = 1;
+        path_len = 1;
     }
 
-    bpf_ringbuf_submit(sample, 0);
+    // Stop after the NUL: the scratch bytes beyond it belong to earlier opens.
+    if (!ringbuf_has_event_room() ||
+        bpf_ringbuf_output(&events, sample,
+                           offsetof(struct file_open_sample, path) + path_len, 0) != 0)
+        note_ringbuf_drop(RINGBUF_DROP_EVENT);
     return 0;
 }
 

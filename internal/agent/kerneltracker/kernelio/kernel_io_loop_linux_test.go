@@ -52,7 +52,9 @@ func TestReadRingbufDropCountRequiresMap(t *testing.T) {
 	t.Parallel()
 
 	kernelIO := &LinuxKernelIO{}
-	if _, err := kernelIO.readRingbufDropCount(); err == nil {
+
+	_, err := kernelIO.readRingbufDropCount(0)
+	if err == nil {
 		t.Fatalf("expected missing ringbuf drop count map error")
 	}
 }
