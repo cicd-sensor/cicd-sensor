@@ -73,6 +73,9 @@ func (s *pubsubSink) Write(ctx context.Context, batch IngestLogBatch) error {
 	defer reader.Close()
 
 	attrs := pubsubAttributes(batch)
+	// ctx ends with the ingest request, usually before the publishes complete.
+	// The SDK bounds each publish itself, so waiting for the outcome is finite.
+	resultCtx := context.WithoutCancel(ctx)
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
 	for scanner.Scan() {
@@ -86,8 +89,9 @@ func (s *pubsubSink) Write(ctx context.Context, batch IngestLogBatch) error {
 			Attributes: attrs,
 		})
 		go func() {
-			if _, err := result.Get(ctx); err != nil {
-				s.logger.WarnContext(ctx, "pubsub_publish_failed", "error", err)
+			_, err := result.Get(resultCtx)
+			if err != nil {
+				s.logger.WarnContext(resultCtx, "pubsub_publish_failed", "error", err)
 			}
 		}()
 	}
