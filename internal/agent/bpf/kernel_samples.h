@@ -123,6 +123,7 @@ struct exec_sample {
     char argv_blob[ARGV_BLOB_LEN];
 };
 
+// The only variable-size sample: it ends after the NUL of path.
 struct file_open_sample {
     __u32 kind;
     __u8 is_write;

@@ -312,6 +312,7 @@ type BPFProgramUnixSocketConnectSample struct {
 // Used for safe lookups in a Collection or CollectionSpec.
 const (
 	BPFProgramMapEvents                                = "events"
+	BPFProgramMapFileOpenScratch                       = "file_open_scratch"
 	BPFProgramMapHttpScratch                           = "http_scratch"
 	BPFProgramMapHttpStages                            = "http_stages"
 	BPFProgramMapHttpUprobeDiscoveryCache              = "http_uprobe_discovery_cache"
@@ -452,6 +453,7 @@ type BPFProgramProgramSpecs struct {
 // It can be passed ebpf.CollectionSpec.Assign.
 type BPFProgramMapSpecs struct {
 	Events                   *ebpf.MapSpec `ebpf:"events"`
+	FileOpenScratch          *ebpf.MapSpec `ebpf:"file_open_scratch"`
 	HttpScratch              *ebpf.MapSpec `ebpf:"http_scratch"`
 	HttpStages               *ebpf.MapSpec `ebpf:"http_stages"`
 	HttpUprobeDiscoveryCache *ebpf.MapSpec `ebpf:"http_uprobe_discovery_cache"`
@@ -506,6 +508,7 @@ func (o *BPFProgramObjects) Close() error {
 // It can be passed to LoadBPFProgramObjects or ebpf.CollectionSpec.LoadAndAssign.
 type BPFProgramMaps struct {
 	Events                   *ebpf.Map `ebpf:"events"`
+	FileOpenScratch          *ebpf.Map `ebpf:"file_open_scratch"`
 	HttpScratch              *ebpf.Map `ebpf:"http_scratch"`
 	HttpStages               *ebpf.Map `ebpf:"http_stages"`
 	HttpUprobeDiscoveryCache *ebpf.Map `ebpf:"http_uprobe_discovery_cache"`
@@ -519,6 +522,7 @@ type BPFProgramMaps struct {
 func (m *BPFProgramMaps) Close() error {
 	return _BPFProgramClose(
 		m.Events,
+		m.FileOpenScratch,
 		m.HttpScratch,
 		m.HttpStages,
 		m.HttpUprobeDiscoveryCache,

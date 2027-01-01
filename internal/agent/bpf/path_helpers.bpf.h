@@ -6,31 +6,6 @@
 // Fixed dentry-walk bound: enough for CI paths, small enough for 5.15.
 #define DENTRY_WALK_DEPTH 64
 
-// Use bpf_d_path when the hook is allowlisted for it. This gives a
-// mount-aware path, unlike the dentry-walk fallback below.
-static __always_inline struct path_scratch *copy_bpf_d_path_to_scratch(struct path *path)
-{
-    struct path_scratch *scratch;
-    __u32 key = 0;
-    long written;
-
-    if (!path)
-        return NULL;
-
-    scratch = bpf_map_lookup_elem(&path_scratch, &key);
-    if (!scratch)
-        return NULL;
-
-    // security_file_open is allowlisted on 5.15+. Clear the per-CPU scratch
-    // first; it may carry bytes from another task.
-    zero_path_bytes(scratch->buf);
-    written = bpf_d_path(path, scratch->buf, FILE_PATH_LEN);
-    if (written <= 0)
-        return NULL;
-
-    return scratch;
-}
-
 // Resolve a dentry path fallback for inode hooks where bpf_d_path is not
 // allowlisted on 5.15. It follows d_parent links and prepends each component
 // into scratch->buf, so the result is filesystem-rooted, not mount/bind aware.

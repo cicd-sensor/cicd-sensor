@@ -339,12 +339,9 @@ static __always_inline int http_step_emit(struct http_scratch *s, __u64 cgroup_i
     if (mlen > 7)
         mlen = 7;
 
-    struct http_request_sample *sample =
-        bpf_ringbuf_reserve(&events, sizeof(*sample), 0);
-    if (!sample) {
-        note_ringbuf_drop();
+    struct http_request_sample *sample = reserve_event_sample(sizeof(*sample));
+    if (!sample)
         return 0;
-    }
     sample->kind = SAMPLE_KIND_HTTP_REQUEST;
     sample->source = source;
     sample->_pad0[0] = 0;

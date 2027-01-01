@@ -81,12 +81,15 @@ static __always_inline int emit_http_uprobe_attach_candidate(struct vm_area_stru
     if (bpf_map_update_elem(&http_uprobe_discovery_cache, &classification, &one, BPF_NOEXIST) != 0)
         return 0;
 
+    // Uses the headroom of lifecycle samples: if this sample is lost, HTTP
+    // requests that depend on the file's uprobes stay uncaptured until the file
+    // is mapped again.
     struct http_uprobe_attach_candidate_sample *sample =
         bpf_ringbuf_reserve(&events, sizeof(*sample), 0);
     if (!sample) {
         // A failed notification must not become a permanent file skip.
         bpf_map_delete_elem(&http_uprobe_discovery_cache, &classification);
-        note_ringbuf_drop();
+        note_ringbuf_drop(RINGBUF_DROP_LIFECYCLE);
         return 0;
     }
 

@@ -91,7 +91,13 @@ func (kernelIO *LinuxKernelIO) watchRingbufDrops(ctx context.Context) {
 
 	// Ringbuf drops happen before samples can be attributed to a Job. Keep
 	// them as agent-wide audit signals; do not fold them into Job events_dropped.
-	var dropWarnings ringbufDropWarnState
+	// Kinds are warned about separately so that a flood of event drops cannot
+	// delay the warning for a lifecycle drop, which breaks later attribution
+	// or HTTP capture.
+	kinds := [...]string{"event", "lifecycle"} // Indexed by RINGBUF_DROP_* in maps.bpf.h.
+
+	var dropWarnings [len(kinds)]ringbufDropWarnState
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -99,20 +105,25 @@ func (kernelIO *LinuxKernelIO) watchRingbufDrops(ctx context.Context) {
 		case <-ticker.C:
 		}
 
-		total, err := kernelIO.readRingbufDropCount()
-		if err != nil {
-			kernelIO.logger.WarnContext(ctx, "bpf_ringbuf_drop_count_read_failed", "error", err)
-			continue
-		}
-		dropped, ok := dropWarnings.shouldWarn(total)
-		if !ok {
-			continue
-		}
+		for key, kind := range kinds {
+			total, err := kernelIO.readRingbufDropCount(uint32(key))
+			if err != nil {
+				kernelIO.logger.WarnContext(ctx, "bpf_ringbuf_drop_count_read_failed", "error", err)
 
-		kernelIO.logger.WarnContext(ctx, "bpf_ringbuf_drop",
-			"dropped", dropped,
-			"total", total,
-		)
+				continue
+			}
+
+			dropped, ok := dropWarnings[key].shouldWarn(total)
+			if !ok {
+				continue
+			}
+
+			kernelIO.logger.WarnContext(ctx, "bpf_ringbuf_drop",
+				"kind", kind,
+				"dropped", dropped,
+				"total", total,
+			)
+		}
 	}
 }
 
@@ -142,13 +153,15 @@ func nextRingbufDropWarnTotal(total uint64) uint64 {
 	return roundUpToPowerOfTwo(total + 1)
 }
 
-func (kernelIO *LinuxKernelIO) readRingbufDropCount() (uint64, error) {
+func (kernelIO *LinuxKernelIO) readRingbufDropCount(key uint32) (uint64, error) {
 	if kernelIO.objs.RingbufDropCount == nil {
 		return 0, errors.New("ringbuf drop count map is not initialized")
 	}
 
 	var perCPU []uint64
-	if err := kernelIO.objs.RingbufDropCount.Lookup(uint32(0), &perCPU); err != nil {
+
+	err := kernelIO.objs.RingbufDropCount.Lookup(key, &perCPU)
+	if err != nil {
 		return 0, fmt.Errorf("lookup ringbuf drop count: %w", err)
 	}
 

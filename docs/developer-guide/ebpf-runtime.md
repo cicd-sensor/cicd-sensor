@@ -164,6 +164,11 @@ Manager `runtime_event` output uses the same 64k queue capacity so the post-eval
 
 The BPF `events` ring buffer is a node-level ingress buffer before KernelTracker can attribute samples to Jobs.
 KernelIO sizes it from node CPU count, so larger runner nodes get a larger kernel-to-userspace buffer before per-Job delivery begins.
+Only lifecycle samples may use the last quarter of the buffer: fork, exec, cgroup mkdir, cgroup attach, cgroup rmdir, and HTTP uprobe attach candidates. All other samples are dropped once three quarters of it is unread.
+Losing a process or cgroup sample also breaks the attribution of every later sample from that process tree or container, and losing an attach candidate leaves HTTP requests that need the file's uprobes uncaptured until the file is mapped again.
+Both kinds share one buffer because KernelTracker attributes each sample from the process and cgroup state at that point in the stream, and separate buffers would have no common order.
+A `file_open` sample ends after its path, so it takes only the space that path needs.
+KernelIO logs dropped samples as `bpf_ringbuf_drop`, with `kind` set to `lifecycle` or `event`.
 
 ## Implementation layout
 

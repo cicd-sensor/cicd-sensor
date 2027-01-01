@@ -5,8 +5,10 @@ package kerneltracker
 import (
 	"bytes"
 	"encoding/binary"
+	"slices"
 	"strings"
 	"testing"
+	"unsafe"
 
 	bpfprog "github.com/cicd-sensor/cicd-sensor/internal/agent/bpf/generated"
 	"github.com/cicd-sensor/cicd-sensor/internal/agent/kerneltracker/kernelio"
@@ -31,7 +33,8 @@ func TestDecodeFileOpenSample(t *testing.T) {
 		for index, value := range []byte(path) {
 			sample.Path[index] = int8(value)
 		}
-		return encodeFileOpenSample(t, sample)
+		// The BPF program ends the sample after the path's NUL.
+		return encodeFileOpenSample(t, sample)[:int(unsafe.Offsetof(sample.Path))+len(path)+1]
 	}
 
 	rdwrSample := buildSample(t, 1, 1, 1, "/tmp/example.go")
@@ -74,7 +77,7 @@ func TestDecodeFileOpenSample(t *testing.T) {
 		},
 		{
 			name:       "unexpected_size",
-			sample:     rdwrSample[:len(rdwrSample)-1],
+			sample:     rdwrSample[:10],
 			wantErrSub: "unexpected file open sample size",
 		},
 		{
@@ -104,6 +107,46 @@ func TestDecodeFileOpenSample(t *testing.T) {
 			}
 			if got != test.want {
 				t.Fatalf("decodeFileOpenSample() = %#v, want %#v", got, test.want)
+			}
+		})
+	}
+}
+
+func TestDecodeFileOpenSamplePathLengths(t *testing.T) {
+	t.Parallel()
+
+	var sample bpfprog.BPFProgramFileOpenSample
+
+	sample.Kind = kernelio.SampleKindFileOpen
+	headerSize := int(unsafe.Offsetof(sample.Path))
+	longest := "/" + strings.Repeat("d", len(sample.Path)-2)
+
+	tests := []struct {
+		name string
+		// pathField holds the sample's bytes after the header.
+		pathField string
+		wantPath  string
+		wantErr   bool
+	}{
+		{name: "unresolved path is empty", pathField: "\x00", wantPath: "", wantErr: false},
+		{name: "path that fills the field", pathField: longest + "\x00", wantPath: longest, wantErr: false},
+		{name: "header without a path", pathField: "", wantPath: "", wantErr: true},
+		{name: "longer than the struct", pathField: longest + "\x00\x00", wantPath: "", wantErr: true},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			raw := slices.Concat(encodeFileOpenSample(t, sample)[:headerSize], []byte(test.pathField))
+
+			got, err := decodeFileOpenSample(raw)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("decodeFileOpenSample() error = %v, want error %t", err, test.wantErr)
+			}
+
+			if got.Path != test.wantPath {
+				t.Fatalf("path = %q, want %q", got.Path, test.wantPath)
 			}
 		})
 	}

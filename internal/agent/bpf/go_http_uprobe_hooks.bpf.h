@@ -149,12 +149,9 @@ int handle_go_net_http_emit(struct pt_regs *ctx)
                                            HTTP_HOST_LEN, 0, &host_n) == 0;
 
     __u64 cgroup_id = current_cgroup_id();
-    struct http_request_sample *sample =
-        bpf_ringbuf_reserve(&events, sizeof(*sample), 0);
-    if (!sample) {
-        note_ringbuf_drop();
+    struct http_request_sample *sample = reserve_event_sample(sizeof(*sample));
+    if (!sample)
         return 0;
-    }
     sample->kind = SAMPLE_KIND_HTTP_REQUEST;
     sample->source = HTTP_SOURCE_GO_NET_HTTP;
     sample->_pad0[0] = 0;

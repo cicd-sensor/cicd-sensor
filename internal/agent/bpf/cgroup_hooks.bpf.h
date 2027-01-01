@@ -52,7 +52,7 @@ int BPF_PROG(handle_cgroup_mkdir, struct cgroup *cgrp, const char *path)
         staging_matched = 1;
     }
 
-    RESERVE_SAMPLE(sample, struct cgroup_mkdir_sample, return 0);
+    RESERVE_LIFECYCLE_SAMPLE(sample, struct cgroup_mkdir_sample, return 0);
 
     sample->kind = SAMPLE_KIND_CGROUP_MKDIR;
     sample->staging_matched = staging_matched;
@@ -104,7 +104,7 @@ int BPF_PROG(handle_cgroup_attach_task, struct cgroup *dst_cgrp, struct task_str
             return 0;
     }
 
-    RESERVE_SAMPLE(sample, struct cgroup_attach_sample, return 0);
+    RESERVE_LIFECYCLE_SAMPLE(sample, struct cgroup_attach_sample, return 0);
 
     sample->kind = SAMPLE_KIND_CGROUP_ATTACH;
     sample->_pad = 0;
@@ -129,7 +129,7 @@ int BPF_PROG(handle_cgroup_rmdir, struct cgroup *cgrp, const char *path)
     if (!cgroup_is_tracked(cgroup_id))
         return 0;
 
-    RESERVE_SAMPLE(sample, struct cgroup_rmdir_sample, return 0);
+    RESERVE_LIFECYCLE_SAMPLE(sample, struct cgroup_rmdir_sample, return 0);
 
     sample->kind = SAMPLE_KIND_CGROUP_RMDIR;
     sample->_pad = 0;

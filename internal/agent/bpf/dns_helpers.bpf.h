@@ -193,11 +193,9 @@ static __always_inline struct dns_sample *reserve_dns_sample(__u8 source,
                                                              __u16 dport,
                                                              __u64 cgroup_id)
 {
-    struct dns_sample *sample = bpf_ringbuf_reserve(&events, sizeof(*sample), 0);
-    if (!sample) {
-        note_ringbuf_drop();
+    struct dns_sample *sample = reserve_event_sample(sizeof(*sample));
+    if (!sample)
         return NULL;
-    }
     sample->kind = SAMPLE_KIND_DNS;
     sample->source = source;
     sample->family = family;
