@@ -16,10 +16,14 @@ import (
 type managerOutput struct {
 	mu sync.Mutex
 	// closed gates new streaming emits while a close request is being sent.
-	closed   bool
+	closed bool
+	// requests queues streaming records and bounds memory: a full queue drops.
 	requests chan managerOutputRequest
-	done     chan struct{}
-	dropped  atomic.Uint64
+	// control carries flush and close requests, which must not wait behind
+	// queued records because the worker may have stopped receiving them.
+	control chan managerOutputRequest
+	done    chan struct{}
+	dropped atomic.Uint64
 }
 
 func newManagerOutput(
@@ -45,9 +49,11 @@ func newManagerOutput(
 	})
 	out := &managerOutput{
 		requests: make(chan managerOutputRequest, channelCap),
+		control:  make(chan managerOutputRequest, 1),
 		done:     make(chan struct{}),
 	}
-	go worker.run(out.requests, out.done)
+
+	go worker.run(out.requests, out.control, out.done)
 	return out
 }
 
@@ -78,7 +84,8 @@ func (s *managerOutput) Flush(ctx context.Context) error {
 	}
 
 	reply := make(chan error, 1)
-	req := managerOutputRequest{ctx: ctx, flush: true, reply: reply}
+
+	req := managerOutputRequest{ctx: ctx, payload: nil, close: false, reply: reply}
 	if err := s.enqueueRequest(ctx, req); err != nil {
 		return err
 	}
@@ -142,7 +149,7 @@ func (s *managerOutput) droppedCount() uint64 {
 
 func (s *managerOutput) enqueueRequest(ctx context.Context, req managerOutputRequest) error {
 	select {
-	case s.requests <- req:
+	case s.control <- req:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
